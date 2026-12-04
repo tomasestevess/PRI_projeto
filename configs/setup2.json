@@ -1,7 +1,7 @@
 {
   "setup": "setup2",
   "core": "airbnb_s2",
-  "description": "Listings with nested reviews (English, translated) and POIs, per-language analyzers, relevance boosts.",
+  "description": "Listings with nested reviews (English, translated) and POIs, per-language analyzers.",
   "nested": {
     "reviews": true,
     "pois": true
@@ -124,14 +124,13 @@
     "params": {
       "defType": "lucene",
       "q.op": "OR",
-      "q": "_query_:\"{!edismax qf=$qf pf=$pf ps=$ps tie=$tie mm=$mm boost=$boost sow=true v=$user_q}\" _query_:\"{!parent which=$parents score=avg v=$review_q}\"^0.5 _query_:\"{!parent which=$parents score=max v=$poi_q}\"^0.3",
+      "q": "_query_:\"{!edismax qf=$qf pf=$pf ps=$ps tie=$tie mm=$mm sow=true v=$user_q}\" _query_:\"{!parent which=$parents score=avg v=$review_q}\"^0.5 _query_:\"{!parent which=$parents score=max v=$poi_q}\"^0.3",
       "parents": "doc_type:listing",
       "qf": "name^3 description^2 host_about^0.5",
       "pf": "name^6 description^4",
       "ps": 2,
       "tie": 0.1,
       "mm": "2<-1 5<50%",
-      "boost": "sum(1,product(0.1,def(review_scores_rating,3)),product(0.02,log(sum(1,def(number_of_reviews,0)))))",
       "review_q": "{!edismax qf='comments_en' tie=0.1 mm='2<-1 5<50%' v=$user_q}",
       "poi_q": "{!bool filter=doc_type:poi must=$poi_text}",
       "poi_text": "{!edismax qf='poi_name^2 wikipedia_title^2 wikipedia_text' tie=0.1 v=$user_q}"

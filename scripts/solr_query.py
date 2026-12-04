@@ -1,7 +1,7 @@
 """Runs a query file (scripts/queries/*.json) against one or more setups and prints the results.
 
 The query file is the same for every setup: the text, the filters and the fields to return. How the text is
-matched (analyzers, qf/pf, boosts, nested documents) comes from the "query" block of the setup config.
+matched (analyzers, qf/pf, nested documents) comes from the "query" block of the setup config.
 
 With --children N, each listing also returns its N reviews and N POIs that best match the query, ranked by
 score, through Solr's [subquery] transformer. The child queries are the ones of the setup config ("review_q" and

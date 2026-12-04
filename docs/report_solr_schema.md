@@ -46,7 +46,7 @@ A field that could be both free text and a constraint takes the role that matche
 | Searchable | `name`, `description`, `host_about` (listing) | what hosts say about the place; the vocabulary users query ("apartamento", "quiet", "terrace") |
 | Searchable (setup 2 only) | `comments_en` (review); `poi_name`, `wikipedia_title`, `wikipedia_text` (POI) | guest experience ("noisy at night", "perto do rio"); landmarks ("Ribeira") and what they are |
 | Filterable | `doc_type`, `city`, `neighbourhood_cleansed`, `neighbourhood_group_cleansed`, `property_type`, `room_type`, `host_location`, `host_is_superhost`, `host_identity_verified`, `has_availability`, `amenities` (multi-valued), `lang`, `category`, `type` | closed vocabularies: exact match and facets |
-| Filterable / sortable | `price`, `accommodates`, `bedrooms`, `beds`, `bathrooms`, `minimum_nights`, `availability_*`, `number_of_reviews*`, `reviews_per_month`, `review_scores_*`, `host_listings_count`, `distance_m` | range filters, sorting, and the `boost` function |
+| Filterable / sortable | `price`, `accommodates`, `bedrooms`, `beds`, `bathrooms`, `minimum_nights`, `availability_*`, `number_of_reviews*`, `reviews_per_month`, `review_scores_*`, `host_listings_count`, `distance_m` | range filters, sorting |
 | Filterable / sortable | `first_review`, `last_review`, `date` (`pdate`) | recency |
 | Filterable / sortable | `location` (`LatLonPointSpatialField`) | `geofilt`, `geodist` |
 | Filterable / sortable | `poi_count_500m`, `food_count_500m` | density of the surroundings, computed over *all* OSM POIs (the nested POIs are capped per category, so they cannot be counted to tell a busy area from a rural one). Used by `rural_quiet.json` |
@@ -110,7 +110,6 @@ Checked on the running cores:
 | Analysis | one simple type (`text_simple`: standard tokenizer, lowercase, ascii folding) | `text_en_fold` (description, reviews), `text_pt_fold` (Wikipedia), `text_multi`; no synonyms (left for M3) |
 | Listing text `qf` / `pf` | `name^3 description^2 host_about^0.5` / `name^6 description^4`, `ps=2`, `tie=0.1`, `mm=2<-1 5<50%` | same |
 | Evidence from children | none | `{!parent}` score of reviews (`^0.5`, `score=avg`) and of POIs (`^0.3`, `score=max`), combined with OR so that a listing can be found through them |
-| Quality boost | none | multiplicative `1 + 0.1·rating + 0.02·ln(1 + number_of_reviews)` (about 1.0–1.6) |
 | Query files | paired per topic (`inN.setup1.json`, `inN.setup2.json`) | same JSON structure and topic text; setup 2 can add filters over nested reviews and POIs |
 
 The setups share the collection and listing-text edismax parameters. Each topic has a query file for each
@@ -120,7 +119,6 @@ therefore comes from the ranking evidence and, for those topics, the filters sup
 model:
 1. **Nested reviews and POIs**: users ask about experience and surroundings, which only exist in the children. Cost: far more documents (in the 3,000-listing test below, 117,721 review and 88,919 POI children for 3,000 parents), and each of the 291,355 POI children with an article repeats its full Wikipedia text.
 2. **Language-aware analysis**: 43 % of the reviews are not English, and with a simple analyzer plurals and verb forms never match. Translation to English plus English stemming puts the reviews of the six translated languages in one searchable vocabulary.
-3. **Boosts**: rating and popularity break ties between textually similar listings.
 
 Limits of the comparison: setup 2 changes three factors at once, so it tells whether the whole is better, not
 which factor helps. Each factor is a separate block of the config (`analysis`, `nested`, `query.params`), so an

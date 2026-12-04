@@ -1,17 +1,21 @@
 """Evaluates the runs of both setups against the qrels.
 
-Metrics (binary relevance, trec_eval definitions; listings missing from the qrels count as not relevant):
+Metrics (binary relevance; listings missing from the qrels count as not relevant). All of them except AUC and
+judged@k are computed by trec_eval, through pytrec_eval (pip install pytrec_eval-terrier), which ranks each need by the
+score column of the run. The definitions are:
   P@k, R@k   relevant listings among the first k / divided by the number of relevant listings
   nDCG@k     binary gain, log2 discount, normalised by the ideal ranking
   R-prec     precision at rank R (R = number of relevant listings)
   RR         reciprocal rank of the first relevant listing (MRR over the needs)
   AP / MAP   mean of the precision at the rank of each relevant listing (relevant listings that are not
              retrieved count as 0), and its mean over the needs
-  PR / AUC   11-point interpolated precision-recall curve (recall 0, 0.1, ..., 1) and its area (trapezoid rule)
+  PR / AUC   11-point interpolated precision-recall curve (recall 0, 0.1, ..., 1; trec_eval's iprec_at_recall) and
+             its area (trapezoid rule; the only one computed here, not by trec_eval)
   judged@k   share of the first k listings that have a judgement. Below 1 means that P@k and nDCG@k are lower
              bounds, because unjudged listings were counted as not relevant.
 
-Also checks the inputs (duplicates in a run, needs without a run, relevant listings that are not in any run) and
+Every trec_eval value is also compared with a small independent implementation (own_metrics); a warning is printed
+if they differ by more than 1e-3 (trec_eval breaks score ties by docid, the run file by rank). Also checks the inputs (duplicates in a run, needs without a run, relevant listings that are not in any run) and
 writes the comparison between setups (difference per need and wins/losses).
 
 Usage: python scripts/evaluate.py [--qrels evaluation/qrels.txt] [--runs runs/setup1.run runs/setup2.run]
@@ -27,10 +31,12 @@ from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
+import pytrec_eval
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+QRELS = {}
 RECALL = [i / 10 for i in range(11)]
 COLORS = ["#C8553D", "#1B3A6B", "#2E8B57", "#8A6BBE"]
 
@@ -38,6 +44,8 @@ COLORS = ["#C8553D", "#1B3A6B", "#2E8B57", "#8A6BBE"]
 def read_qrels(path):
     """Returns (relevant, judged): qid -> set of docids with rel > 0, and qid -> set of all judged docids."""
     relevant, judged = defaultdict(set), defaultdict(set)
+    global QRELS
+    QRELS = defaultdict(dict)
     for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -46,13 +54,14 @@ def read_qrels(path):
             sys.exit(f"{path}:{n}: expected 'qid 0 docid rel', got {line!r}")
         qid, _, docid, rel = parts[:4]
         judged[qid].add(docid)
+        QRELS[qid][docid] = max(int(rel), 0)
         if int(rel) > 0:
             relevant[qid].add(docid)
     return relevant, judged
 
 
 def read_run(path):
-    """Returns (qid -> docids in rank order without duplicates, number of duplicate rows dropped)."""
+    """Returns (qid -> docids in rank order without duplicates, qid -> {docid: score}, duplicate rows dropped)."""
     rows = []
     for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
         if line.strip():
@@ -60,18 +69,19 @@ def read_run(path):
             if len(parts) < 6:
                 sys.exit(f"{path}:{n}: expected 6 TREC columns, got {len(parts)}")
             rows.append(parts)
-    ranked, seen, dups = defaultdict(list), defaultdict(set), 0
+    ranked, seen, scores, dups = defaultdict(list), defaultdict(set), defaultdict(dict), 0
     # sort by rank, then by file order (sorted() is stable), so equal ranks keep the order of the file
-    for qid, _, docid, rank, _, _ in sorted(rows, key=lambda r: (r[0], int(r[3]))):
+    for qid, _, docid, rank, score, _ in sorted(rows, key=lambda r: (r[0], int(r[3]))):
         if docid in seen[qid]:
             dups += 1  # a duplicate would count one relevant listing twice and push AP and recall above 1
             continue
         seen[qid].add(docid)
         ranked[qid].append(docid)
-    return ranked, dups
+        scores[qid][docid] = float(score)
+    return ranked, scores, dups
 
 
-def evaluate(ids, relevant, judged, ks):
+def own_metrics(ids, relevant, judged, ks):
     n_rel = len(relevant)
     hits, precisions, points, first = 0, [], [], None
     gains = []
@@ -96,6 +106,34 @@ def evaluate(ids, relevant, judged, ks):
         idcg = sum(1 / math.log2(i + 1) for i in range(1, min(n_rel, k) + 1))
         m[f"ndcg@{k}"] = dcg / idcg
         m[f"judged@{k}"] = sum(1 for d in ids[:k] if d in judged) / k
+    return m, curve
+
+
+def trec_metrics(run_scores, qrels_q, ks, qid):
+    """Metrics of one need computed by trec_eval (pytrec_eval); same keys as own_metrics, plus the curve."""
+    cut = ",".join(map(str, ks))
+    ev = pytrec_eval.RelevanceEvaluator({qid: qrels_q}, {"map", "Rprec", "recip_rank", "iprec_at_recall",
+                                                          f"P.{cut}", f"recall.{cut}", f"ndcg_cut.{cut}"})
+    t = ev.evaluate({qid: run_scores} if run_scores else {qid: {"": 0.0}})[qid]
+    m = {"ap": t["map"], "rr": t["recip_rank"], "rprec": t["Rprec"]}
+    for k in ks:
+        m[f"p@{k}"], m[f"r@{k}"], m[f"ndcg@{k}"] = t[f"P_{k}"], t[f"recall_{k}"], t[f"ndcg_cut_{k}"]
+    return m, [t[f"iprec_at_recall_{r:.2f}"] for r in RECALL]
+
+
+def evaluate(ids, scores, relevant, judged, qrels_q, ks, qid, label=""):
+    own, own_curve = own_metrics(ids, relevant, judged, ks)
+    m, curve = trec_metrics(scores, qrels_q, ks, qid)
+    for k, v in m.items():
+        if abs(v - own[k]) > 1e-3:
+            print(f"warning: {label} {qid} {k}: trec_eval {v:.6f} differs from own implementation {own[k]:.6f}",
+                  file=sys.stderr)
+    if any(abs(a - b) > 1e-3 for a, b in zip(curve, own_curve)):
+        print(f"warning: {label} {qid}: trec_eval interpolated precision differs from own implementation",
+              file=sys.stderr)
+    m["auc"] = sum((curve[i] + curve[i + 1]) / 2 * 0.1 for i in range(10))
+    for k in ks:
+        m[f"judged@{k}"] = own[f"judged@{k}"]
     return m, curve
 
 
@@ -160,8 +198,8 @@ def main():
     for p in args.runs:
         if not Path(p).exists():
             sys.exit(f"{p} not found (run `make run-queries` first)")
-        run, dups = read_run(p)
-        runs[Path(p).stem] = run
+        run, run_scores, dups = read_run(p)
+        runs[Path(p).stem] = (run, run_scores)
         if dups:
             print(f"warning: {p}: {dups} duplicate rows dropped (kept the best-ranked)", file=sys.stderr)
         for q in qids:
@@ -171,10 +209,11 @@ def main():
                 print(f"warning: {p}: {q} returned only {len(run[q])} listings (< {max(ks)})", file=sys.stderr)
 
     rows, curves = [], defaultdict(dict)  # curves[qid][setup]
-    for setup, run in runs.items():
+    for setup, (run, run_scores) in runs.items():
         per_q = []
         for qid in qids:
-            m, curve = evaluate(run.get(qid, []), relevant[qid], judged[qid], ks)
+            m, curve = evaluate(run.get(qid, []), run_scores.get(qid, {}), relevant[qid], judged[qid],
+                                QRELS[qid], ks, qid, setup)
             row = {"setup": setup, "qid": qid, "relevant": len(relevant[qid]), **m,
                    **{f"p@r{r:.1f}": v for r, v in zip(RECALL, curve)}}
             rows.append(row)

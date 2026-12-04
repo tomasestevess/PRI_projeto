@@ -35,7 +35,6 @@ The project evaluates Airbnb listing documents for Porto and Lisbon, combining l
 - Multi-language text analysis and derived folding analyzers.
 - English review field (`comments_en`) and POI fields (`poi_name`, `wikipedia_title`, `wikipedia_text`).
 - Combines listing-text retrieval with review-parent and POI-parent matches.
-- Includes a listing boost based on review rating and number of reviews.
 - The current configuration uses `tie=0.1`.
 
 ### 2.2 Information needs
@@ -472,7 +471,7 @@ The most notable aggregate change is nDCG@10 (+0.0758): the enriched setup tends
 
 **What the numbers suggest.** Setup 1 consistently performs better at all measured cutoffs for IN4. The gap becomes larger as the ranking is examined deeper: P@20 is 25 percentage points lower and P@50 is 28 points lower in Setup 2. nDCG@50 and AP also drop substantially, and Setup 2 retrieves a smaller share of all judged relevant listings by rank 50. RR is unchanged at 1.0, meaning both setups place a relevant result first; however, Setup 1 is substantially better at maintaining relevant results beyond that first result.
 
-**Interpretation.** This is an important counterexample to the assumption that enriching the index always helps. The accessibility need is based on specific listing information (elevator availability) and a negative condition (reviews must not contradict that it is functioning/present). The flat listing text may match this direct evidence more effectively, while the enriched setup's broader scoring may dilute it or change its ranking. This is a hypothesis, not a demonstrated cause. To investigate, compare the top 20–50 documents side-by-side, check which fields matched, inspect scores and boosts, and look for listings promoted by unrelated review/POI evidence.
+**Interpretation.** This is an important counterexample to the assumption that enriching the index always helps. The accessibility need is based on specific listing information (elevator availability) and a negative condition (reviews must not contradict that it is functioning/present). The flat listing text may match this direct evidence more effectively, while the enriched setup's broader scoring may dilute it or change its ranking. This is a hypothesis, not a demonstrated cause. To investigate, compare the top 20–50 documents side-by-side, check which fields matched, inspect scores, and look for listings promoted by unrelated review/POI evidence.
 
 **Judgement coverage caveat.** Setup 2's top 50 is only 78% judged (`judged@50=0.78`), so its performance may be underestimated. The coverage deficit does not automatically explain the large gap, but the comparison should be repeated after judging the missing top-50 documents before treating the magnitude as definitive.
 
@@ -520,7 +519,7 @@ Do not present overall κ=0.593 as though every need had the same judgement reli
 3. **Small number of information needs.** The mean is based on four needs, not a large query sample. Differences are descriptive; no significance test or confidence interval is present in these outputs. Avoid claims such as “Setup 2 is statistically better.”
 4. **Binary relevance.** The evaluation uses 0/1 judgements. It cannot distinguish a perfect match from a merely acceptable match, nor express degrees of usefulness. This is consistent with the implemented methodology, but graded relevance could be considered in later work.
 5. **Pooling and residual unjudged documents.** The pool combines the top 50 of the main retrieval runs and optional runs plus TF-IDF candidate expansion. Pooling makes manual assessment manageable, but relevance outside the pool is unknown. Pool completeness is not guaranteed, especially for new or different configurations.
-6. **Setup-level comparison does not isolate components.** Setup 2 changes several things together (nested review/POI evidence, analyzers, scoring and boosts). The results cannot attribute gains or losses to a single component without additional controlled ablations.
+6. **Setup-level comparison does not isolate components.** Setup 2 changes several things together (nested review/POI evidence, analyzers, scoring). The results cannot attribute gains or losses to a single component without additional controlled ablations.
 7. **No qualitative examples embedded in the metric tables.** Metrics indicate where to inspect, but the repository metrics alone do not explain individual false positives or false negatives. The report should include a few anonymised listing examples from the actual ranked results and explain which evidence matched/missed the need. Do not invent examples from aggregate scores.
 8. **Run provenance.** The main TREC run files are not included in the supplied ZIP, so the saved metrics can be inspected but the exact run provenance and freshness cannot be verified from this archive alone.
 
