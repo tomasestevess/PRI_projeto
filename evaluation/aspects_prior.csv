@@ -1,0 +1,6 @@
+count,reviews,share,mean,m,listings_with_none
+quiet_praise,308303,0.1324,0.1408,20.2069,6279
+quiet_complaint,152427,0.0654,0.065,13.6679,11921
+family_praise,120372,0.0517,0.0578,11.272,13689
+checkin_praise,81858,0.0351,0.0338,140.7163,13700
+checkin_complaint,7230,0.0031,0.0037,174.0949,25368

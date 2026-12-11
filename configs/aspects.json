@@ -1,0 +1,64 @@
+{
+  "description": "Aspect signals from the reviews (P4): signal = share of reviews that praise the aspect - share that complain about it. Fixed before any run and chosen from the reviews alone, without the judgements. `exclude` lists the expressions that are ignored before searching for `match`.",
+  "prior_min_reviews": 20,
+  "boost_weight": 0.5,
+  "aspects": {
+    "quiet": {
+      "field": "aspect_quiet",
+      "query": "\\b(?:quiet|calm|peaceful|silent|tranquil)\\w*",
+      "praise": {
+        "match": "\\b(?:quiet|calm|peaceful|silent|tranquil)\\w*",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|street|outside|traffic|excessive|major|big|real)\\s+){0,4}(?:quiet|calm|peaceful|silent|tranquil)\\b",
+          "\\b(?:less|lack of|far from)\\s+(?:quiet|calm|peaceful|silent|tranquil)\\w*"
+        ]
+      },
+      "complaint": {
+        "match": "\\b(?:nois[eyi]|loud)\\w*|\\b(?:not|\\w+n['\u2019]t|hardly|less|lack of|far from)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|street|outside|traffic|excessive|major|big|real)\\s+){0,4}(?:quiet|calm|peaceful|silent|tranquil)\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|street|outside|traffic|excessive|major|big|real)\\s+){0,4}(?:(?:problems?|issues?|trouble|disturbances?|hear|bothered|disturbed|affected)\\s+)?(?:(?:with|by|from|of|any|the|street|traffic)\\s+){0,3}(?:nois[eyi]|loud)\\w*",
+          "(?<!\\ba )\\blittle (?:street |traffic |outside )?noise\\b",
+          "\\b(?:zero|minimal|free of|free from)\\s+(?:\\w+\\s+)?noise\\w*",
+          "\\bnoise[- ]?(?:free|less|cancel\\w*|proof\\w*|insulat\\w*)",
+          "\\b(?:away|far|isolated|insulated|protected|sheltered|escape)\\s+(?:from\\s+)?(?:(?:all|the|any|city|street|hustle|bustle|and|crowds?)\\s+){0,5}nois\\w*",
+          "\\bnoise\\w*\\s+(?:(?:was|is|were|are)\\s+(?:not|never)|(?:was|is|were|are|did|does|do)n['\u2019]t|did not|does not)\\b"
+        ]
+      }
+    },
+    "family": {
+      "field": "aspect_family",
+      "query": "\\b(?:famil(?:y|ies)|kids?|child(?:ren)?|toddlers?|bab(?:y|ies))\\b",
+      "praise": {
+        "match": "\\b(?:famil(?:y|ies)|kids?|child(?:ren)?|toddlers?|bab(?:y|ies))\\b",
+        "exclude": [
+          "\\b(?:like|(?:part|members?|one) of)\\s+(?:(?:a|the|their|his|her|your|our|one|part|of|big|own)\\s+){0,4}family\\b",
+          "\\b(?:recommend|suggest|tell|share)\\w*\\b[^.!?]{0,60}\\b(?:to|with)\\s+(?:(?:all|my|our|your|any|other)\\s+){0,2}(?:friends?\\W+(?:(?:and|or)\\s+)?(?:(?:my|our)\\s+)?family|family\\W+(?:(?:and|or)\\s+)?(?:(?:my|our)\\s+)?friends?)\\b",
+          "\\b(?:his|her|their|hosts?['\u2019]s?)\\s+(?:\\w+\\s+)?(?:family|kids?|child(?:ren)?|baby)\\b",
+          "\\bfamily[- ](?:run|owned|business|restaurant|photos?|pictures?)\\b",
+          "\\b(?:photos?|pictures?) of (?:\\w+\\s+)?famil(?:y|ies)\\b",
+          "\\blike (?:a |little )*bab(?:y|ies)\\b"
+        ]
+      },
+      "complaint": null
+    },
+    "checkin": {
+      "field": "aspect_checkin",
+      "query": "\\bcheck(?:ing)?[- ]?in\\b",
+      "praise": {
+        "match": "\\b(?:easy|smooth|simple|seamless|effortless|quick|straightforward|flexible)\\w*\\b[^.!?]{0,40}\\bcheck(?:ed|ing)?[- ]?in\\b|\\bcheck(?:ed|ing)?[- ]?in\\b[^.!?]{0,40}\\b(?:easy|smooth|simple|seamless|effortless|quick|straightforward|flexible)\\w*|\\bcheck(?:ed|ing)?[- ]?in\\b[^.!?]{0,40}n['\u2019]t (?:have been|be) (?:any )?easier\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|street|outside|traffic|excessive|major|big|real)\\s+){0,4}(?:easy|smooth|simple|seamless|effortless|quick|straightforward|flexible)\\b"
+        ]
+      },
+      "complaint": {
+        "match": "\\b(?:problem|issue|difficult|hard\\b|confus|complicat|trouble|delay|nightmare|stress|frustrat|chaotic|disaster|had to wait|kept (?:us |me )?waiting|long wait)\\w*[^.!?]{0,40}\\bcheck(?:ed|ing)?[- ]?in\\b|\\bcheck(?:ed|ing)?[- ]?in\\b[^.!?]{0,40}\\b(?:problem|issue|difficult|hard\\b|confus|complicat|trouble|delay|nightmare|stress|frustrat|chaotic|disaster|had to wait|kept (?:us |me )?waiting|long wait)\\w*|\\bcheck(?:ed|ing)?[- ]?in\\b[^.!?]{0,20}\\b(?:not|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|street|outside|traffic|excessive|major|big|real)\\s+){0,4}(?:easy|smooth|simple|seamless|effortless|quick|straightforward|flexible)\\b|\\b(?:code|key|lock|lock ?box|key ?box)s?\\b[^.!?]{0,20}\\b(?:not|\\w+n['\u2019]t)\\s+(?:work|open)\\w*|\\b(?:could not|couldn['\u2019]t|unable to|struggled to)\\s+(?:get in\\b|enter\\b|get into\\b|open the (?:door|lock|key))",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|street|outside|traffic|excessive|major|big|real)\\s+){0,4}(?:problem|issue|difficult|hard\\b|confus|complicat|trouble|delay|stress|had to wait|long wait)\\w*",
+          "\\bstress[- ]?(?:free|less)\\w*",
+          "\\b(?:hassle|problem|trouble)[- ]?(?:free|less)\\w*",
+          "\\b(?:flights?|planes?|trains?|bus(?:es)?)\\b[^.!?]{0,20}\\bdelay\\w*|\\bdelay\\w*\\s+(?:\\w+\\s+){0,2}(?:flights?|planes?|trains?|bus(?:es)?)\\b"
+        ]
+      }
+    }
+  }
+}
