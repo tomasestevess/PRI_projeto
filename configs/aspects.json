@@ -1,11 +1,11 @@
 {
-  "description": "Aspect signals from the reviews (P4): signal = share of reviews that praise the aspect - share that complain about it. Fixed before any run and chosen from the reviews alone, without the judgements. `exclude` lists the expressions that are ignored before searching for `match`.",
+  "description": "Aspect signals from the reviews (P4): signal = share of reviews that praise the aspect - share that complain about it. Fixed before any run and chosen from the reviews alone, without the judgements. `query` finds the aspect in a query (English or Portuguese, without accents); `requires` is a quick test that a review must pass before the other words are searched; `exclude` lists the expressions that are ignored before searching for `match`.",
   "prior_min_reviews": 20,
   "boost_weight": 0.5,
   "aspects": {
     "quiet": {
       "field": "aspect_quiet",
-      "query": "\\b(?:quiet|calm|peaceful|silent|tranquil)\\w*",
+      "query": "\\b(?:quiet|calm|peaceful|silent|tranquil|silence)\\w*|\\b(?:no|without|away from)\\s+(?:\\w+\\s+)?nois\\w*|\\bsosseg\\w*|\\bcalm[oa]s?\\b|\\btranquil\\w*|\\bsilencios\\w*|\\bsem (?:\\w+ )?(?:barulho|ruido)",
       "praise": {
         "match": "\\b(?:quiet|calm|peaceful|silent|tranquil)\\w*",
         "exclude": [
@@ -27,7 +27,7 @@
     },
     "family": {
       "field": "aspect_family",
-      "query": "\\b(?:famil(?:y|ies)|kids?|child(?:ren)?|toddlers?|bab(?:y|ies))\\b",
+      "query": "\\b(?:famil(?:y|ies)|kids?|child(?:ren)?|toddlers?|bab(?:y|ies)|infants?)\\b|\\bfamilia(?:s|r|res)?\\b|\\bcriancas?\\b|\\bfilh[oa]s?\\b|\\bbebes?\\b",
       "praise": {
         "match": "\\b(?:famil(?:y|ies)|kids?|child(?:ren)?|toddlers?|bab(?:y|ies))\\b",
         "exclude": [
@@ -43,7 +43,8 @@
     },
     "checkin": {
       "field": "aspect_checkin",
-      "query": "\\bcheck(?:ing)?[- ]?in\\b",
+      "query": "\\b(?:self[- ])?check(?:ing)?[- ]?in\\b|\\block ?box\\b|\\blate (?:\\w+ )?arrival\\b|\\barriv\\w+ (?:very )?late\\b|\\bcheg\\w+ (?:muito )?tard\\w*",
+      "requires": "check|code|key|lock|door|get in|enter",
       "praise": {
         "match": "\\b(?:easy|smooth|simple|seamless|effortless|quick|straightforward|flexible)\\w*\\b[^.!?]{0,40}\\bcheck(?:ed|ing)?[- ]?in\\b|\\bcheck(?:ed|ing)?[- ]?in\\b[^.!?]{0,40}\\b(?:easy|smooth|simple|seamless|effortless|quick|straightforward|flexible)\\w*|\\bcheck(?:ed|ing)?[- ]?in\\b[^.!?]{0,40}n['\u2019]t (?:have been|be) (?:any )?easier\\b",
         "exclude": [
@@ -57,6 +58,92 @@
           "\\bstress[- ]?(?:free|less)\\w*",
           "\\b(?:hassle|problem|trouble)[- ]?(?:free|less)\\w*",
           "\\b(?:flights?|planes?|trains?|bus(?:es)?)\\b[^.!?]{0,20}\\bdelay\\w*|\\bdelay\\w*\\s+(?:\\w+\\s+){0,2}(?:flights?|planes?|trains?|bus(?:es)?)\\b"
+        ]
+      }
+    },
+    "view": {
+      "field": "aspect_view",
+      "query": "\\bviews?\\b|\\boverlook\\w*|\\bvistas?\\b",
+      "praise": {
+        "match": "\\bviews?\\b|\\boverlook(?:s|ing)?\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:of a )?views?\\b",
+          "\\b(?:in (?:my|our) |points? of |street |google )views?\\b",
+          "\\bin view of\\b"
+        ]
+      },
+      "complaint": null
+    },
+    "terrace": {
+      "field": "aspect_terrace",
+      "query": "\\b(?:terrace|balcony|patio|roof ?top|backyard|courtyard|garden)\\b|\\bvarandas?\\b|\\bterracos?\\b|\\bpatio\\b|\\bquintal\\b|\\bjardim\\b(?! (?:botanico|zoologico|d[aeo]s?)\\b)",
+      "praise": {
+        "match": "\\b(?:terrace|balcon(?:y|ies)|patio|roof ?top|backyard|courtyard|garden)\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:terrace|balcon(?:y|ies)|patio|roof ?top|backyard|courtyard|garden)\\b",
+          "\\b(?:botanical|public|zoological|palace|crystal|city|municipal) garden\\b",
+          "\\broof ?top (?:bar|restaurant|pool)s?\\b",
+          "\\bgarden of\\b"
+        ]
+      },
+      "complaint": null
+    },
+    "parking": {
+      "field": "aspect_parking",
+      "query": "\\bparking\\b|\\bgarage\\b|\\bpark (?:my|our|the|a) (?:\\w+ )?car\\b|\\bcar park\\b|\\bestacion\\w*|\\bgaragem\\b|\\blugar para o carro\\b",
+      "requires": "park|garage",
+      "praise": {
+        "match": "\\b(?:easy|easily|free|private|safe|secure|convenient|great|good|plenty|available|included|ample|own|perfect|excellent|no (?:problems?|issues?|trouble)|without (?:any )?(?:problems?|issues?|trouble))\\b[^.!?,]{0,25}(?:\\bparking\\b|\\bpark (?:the|our|my|a|your) (?:\\w+ )?car\\b|\\b(?:to|can|could) park\\b)|(?:\\bparking\\b|\\bpark (?:the|our|my|a|your) (?:\\w+ )?car\\b|\\b(?:to|can|could) park\\b)[^.!?,]{0,25}\\b(?:easy|easily|free|private|safe|secure|convenient|great|good|plenty|available|included|ample|own|perfect|excellent|no (?:problems?|issues?|trouble)|without (?:any )?(?:problems?|issues?|trouble))\\b|\\bparking (?:space|spot|place|lot|garage)\\b|\\bgarage\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:(?:easy|easily|free|safe|available|convenient)\\s+)?(?:to\\s+)?(?:parking(?: (?:space|spot|place|lot|garage))?|park|garage|easy|free|available)\\b"
+        ]
+      },
+      "complaint": {
+        "match": "\\b(?:difficult\\w*|hard|problem\\w*|issue|no|not|expensive|nightmare|impossible|limited|tricky|challeng\\w*|lack|complicated|tough|\\w+n['\u2019]t)\\b[^.!?,]{0,25}(?:\\bparking\\b|\\bpark (?:the|our|my|a|your) (?:\\w+ )?car\\b|\\b(?:to|can|could) park\\b)|(?:\\bparking\\b|\\bpark (?:the|our|my|a|your) (?:\\w+ )?car\\b|\\b(?:to|can|could) park\\b)[^.!?,]{0,25}\\b(?:difficult\\w*|hard|problem\\w*|issue|no|not|expensive|nightmare|impossible|limited|tricky|challeng\\w*|lack|complicated|tough|\\w+n['\u2019]t)\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:problems?|issues?|trouble|difficult\\w*|hard|worry|worries)\\b",
+          "\\bnot only\\b"
+        ]
+      }
+    },
+    "spacious": {
+      "field": "aspect_spacious",
+      "query": "\\b(?:spacious|roomy)\\b|\\b(?:large|big|huge) (?:\\w+ )?(?:apartment|flat|house|room|place|space|studio)\\b|\\bespacos[oa]s?\\b|\\bampl[oa]s?\\b|\\b(?:apartamento|casa|quarto|estudio) (?:\\w+ )?grande\\b",
+      "praise": {
+        "match": "\\b(?:spacious|roomy)\\b|\\b(?:large|big|huge)\\s+(?:\\w+\\s+)?(?:apartment|flat|house|home|place|studio|room|bedroom|accommodation|space)s?\\b|\\b(?:plenty|lots|a lot|loads) of (?:space|room)\\b|\\benough (?:space|room)\\b|\\b(?:bigger|larger) than\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:(?:spacious|roomy)|(?:large|big|huge|enough|plenty|lots|a lot)\\b)"
+        ]
+      },
+      "complaint": {
+        "match": "\\b(?:apartment|appartment|appartement|apt|flat|house|place|studio|room|bedroom|accommodation|space|airbnb)s?\\s+(?:itself\\s+|\\w+\\s+)?(?:is|was|are|were|felt|feels|seems|looks)\\s+(?:\\w+\\s+){0,2}(?:(?:too|very|quite|really|extremely|rather|pretty|bit|so|super|little)\\s+(?:small|tiny)|tiny|cramped|claustrophobic|(?:much |bit |little |a lot )?smaller than)\\b|\\b(?:(?:too|very|quite|really|extremely|rather|pretty|bit|so|super|little)\\s+small|tiny|cramped)\\s+(?:\\w+\\s+)?(?:apartment|appartment|appartement|apt|flat|house|place|studio|room|bedroom|accommodation|space|airbnb)s?\\b|\\b(?:not|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:(?:spacious|roomy)|enough (?:space|room)|(?:much|a lot of) (?:space|room))\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:small|tiny|cramped|claustrophobic)\\b",
+          "\\b(?:shower|bath|wash|dining|living|storage)[- ]?(?:room|space)s?\\b"
+        ]
+      }
+    },
+    "clean": {
+      "field": "aspect_clean",
+      "query": "\\b(?:clean|spotless|tidy|immaculate)\\b|\\blimp[oa]s?\\b|\\blimpeza\\b",
+      "praise": {
+        "match": "\\b(?:clean|spotless|immaculate|tidy)(?:ly|liness)?\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:clean|spotless|immaculate|tidy)",
+          "\\b(?:to|and|we|I|they|could be|should be|have been|be) clean(?:ed)? (?:up|the|it|after|our|my)\\b",
+          "\\bto clean\\b",
+          "\\b(?:could|should) (?:be|have been) (?:\\w+ )?clean\\w*",
+          "\\bcleanliness\\b[^.!?,]{0,20}\\b(?:could|not|poor|lack\\w*|issue|problem|left)\\b",
+          "\\b(?:lack|lacked) (?:of )?cleanliness\\b"
+        ]
+      },
+      "complaint": {
+        "match": "\\b(?:dirty|filthy|unclean|dusty|grimy|stains?|stained|cockroach\\w*|bed ?bugs?)\\b|\\b(?:not|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:clean|spotless|immaculate|tidy)\\b|\\b(?:could|should) (?:be|have been) (?:\\w+ )?clean\\w*|\\bhad to clean\\b|\\bcleanliness\\b[^.!?,]{0,20}\\b(?:could|not|poor|lack\\w*|issue|problem|left)\\b|\\black of cleanliness\\b",
+        "exclude": [
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}(?:problem|issue|trouble|difficult|hard|dirt|stain|dust)\\w*",
+          "\\b(?:no|not|never|hardly|barely|without|cannot|\\w+n['\u2019]t)\\s+(?:(?:a|an|any|the|be|been|have|had|very|so|really|particularly|exactly|that|always|at|all|as|too|super|quite|overly|most|much|one|single|private|good|great|nice|real)\\s+){0,4}dirty\\b",
+          "\\bdirty (?:dishes|laundry|clothes|towels|linens?|shoes|plates)\\b",
+          "\\bcould(?: not|n['\u2019]t) (?:be|have been) (?:\\w+ )?clean\\w*"
         ]
       }
     }

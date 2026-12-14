@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alojamentos no Porto e em Lisboa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <form id="form" autocomplete="off">
+    <div class="row">
+      <input id="q" name="q" type="search" aria-label="Pesquisa"
+             placeholder="Descreve o que procuras, em inglês: quiet flat near the river">
+      <button type="submit" class="primary">Pesquisar</button>
+      <label class="system">Sistema <select name="system" id="system"></select></label>
+    </div>
+    <div class="row filters">
+      <label>Cidade <select name="city" id="city"><option value="">Todas</option></select></label>
+      <label>Pessoas <input name="guests" type="number" min="1" max="16" step="1" placeholder="1+"></label>
+      <label>Preço <input name="price_min" type="number" min="0" step="1" placeholder="mín."
+                          aria-label="Preço mínimo por noite, em euros"></label>
+      <label>a <input name="price_max" type="number" min="0" step="1" placeholder="máx."
+                      aria-label="Preço máximo por noite, em euros"> €</label>
+      <label id="near-label">Perto de <select name="near" id="near"><option value="">—</option></select></label>
+      <label id="distance-label">até <select name="distance" id="distance"></select></label>
+      <button type="button" id="clear-area" class="chip" hidden>Só nesta área do mapa ✕</button>
+      <span class="examples" id="examples">Exemplos</span>
+    </div>
+  </form>
+</header>
+<main>
+  <section class="results" aria-label="Resultados">
+    <p id="status" role="status"></p>
+    <p id="notice" hidden></p>
+    <ol id="cards"></ol>
+  </section>
+  <section class="map" aria-label="Mapa dos resultados">
+    <div id="map"></div>
+    <button type="button" id="search-area" class="primary" hidden>Pesquisar nesta área</button>
+  </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

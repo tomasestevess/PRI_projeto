@@ -35,11 +35,14 @@ DATA = ROOT / "data" / "processed"
 class Rule:
     """The words of an aspect (praise or complaint) and the expressions to ignore."""
 
-    def __init__(self, spec):
+    def __init__(self, spec, requires=None):
+        self.requires = re.compile(requires, re.I) if requires else None
         self.match = re.compile(spec["match"], re.I)
         self.exclude = re.compile("|".join(spec["exclude"]), re.I) if spec["exclude"] else None
 
     def find(self, text):
+        if self.requires and not self.requires.search(text):
+            return None
         match = self.match.search(text)
         if match and self.exclude:
             # Blanked with the same length, so the positions stay valid in the original text
@@ -78,7 +81,7 @@ def main():
     ap.add_argument("--every", type=int, default=1, metavar="K")
     args = ap.parse_args()
     config = json.loads((ROOT / args.config).read_text(encoding="utf-8"))
-    rules = {f"{name}_{side}": Rule(spec[side]) for name, spec in config["aspects"].items()
+    rules = {f"{name}_{side}": Rule(spec[side], spec.get("requires")) for name, spec in config["aspects"].items()
              for side in ("praise", "complaint") if spec[side]}
 
     ids = pd.read_csv(DATA / "listings_clean.csv", usecols=["id"])["id"]

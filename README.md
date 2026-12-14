@@ -50,6 +50,8 @@ make            # collect, process and analyze
 
 **make evaluate**: evaluates `runs/setup1.run` and `runs/setup2.run` against `evaluation/qrels.txt` with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation: P@50, AP and MAP, the 11-point interpolated precision-recall curve and its area (AUC). Writes `evaluation/metrics.csv` and the curves in `evaluation/figures/` (one per need and the mean, both setups in each, PNG and PDF).
 
+**make app**: starts Solr if needed and the search interface at http://127.0.0.1:5000 (see [Search interface](#search-interface)). Run `make index` first; another port: `make app ARGS="--port 5001"`.
+
 To run the complete exploratory analysis and regenerate the CSV tables and PDF figures:
 
 ```
@@ -58,6 +60,16 @@ make analyze
 
 The two analysis notebooks are executed with `jupyter nbconvert`; the `Makefile` uses
 the `.venv` Python automatically when that environment exists.
+
+## Search interface
+A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr_query.py`. Every `configs/setup*.json` can be chosen in the page, so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as `runs/setupN.run`. The map tiles and the listing photos need an internet connection.
+
+- The first 20 results have a card and a pin with the price; the others, up to 1000, are small dots on the map. The server sends them in a second request, as they take longer.
+- Each card shows the review and the POI that best match the query, through the same child queries that count for the score. Setup 1 has neither, so it shows the description.
+- An open card lists the other reviews that match the query, best first, 20 more at a time with "Mostrar mais". Each review shows its score in the review query of the system (Inside Airbnb has no rating per review, only per listing).
+- With a system other than setup 2, each card says how many places the listing moved in relation to setup 2, for the same query and filters. Setup 1 has no POIs and ignores the "near" filter, as in the evaluation.
+- The "near" filter only offers POI types for which the index is reliable. It keeps the 5 nearest POIs of each category, which hides others: 97% or more of the listings with a POI of the types offered within 500 m are found, but only 58% for viewpoints or 81% for supermarkets.
+- The names of the review authors are not shown, and the host's name is replaced by `[host]` in the texts. Names of other people that a review mentions, and names in the listing titles, are not detected.
 
 ## Structure
 ```
@@ -77,6 +89,7 @@ scripts/judge.py                interactive relevance judgement of the pool (mak
 scripts/merge_judgements.py     merges the raters' judgements into the qrels (make qrels)
 scripts/agreement.py            agreement among the raters (make agreement)
 scripts/evaluate.py             P@50, AP, MAP and precision-recall curves (make evaluate)
+app/                            search interface: Flask server and static page (make app)
 configs/                        one file per Solr setup (schema, analyzers, qf/pf) and the generated
                                 Solr schema of each (schema_setup1.json, schema_setup2.json)
 docs/query-format.md            query JSON format, common filters and block-join templates

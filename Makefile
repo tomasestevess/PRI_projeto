@@ -35,7 +35,7 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate adhoc
+.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate app adhoc
 # Downloads raw data to data/raw/. Files that already exist are skipped, so reruns resume.
 collect: $(FILES)
 
@@ -153,6 +153,10 @@ agreement:
 # P@50, AP, MAP, 11-point precision-recall curves and AUC of both setups (evaluation/metrics.csv, evaluation/figures/)
 evaluate:
 	$(PYTHON) scripts/evaluate.py
+
+# Search interface at http://127.0.0.1:5000 (Ctrl+C stops it, Solr keeps running). Needs make index and data/processed/
+app: solr-up
+	$(PYTHON) app/server.py $(ARGS)
 
 adhoc:
 	# This target is not part of the overall automation, but it can be useful to have something similar
