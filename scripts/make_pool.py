@@ -18,7 +18,13 @@ Usage: python scripts/make_pool.py [--k 50] [--children 3] [--extra-runs "runs/t
                                    [--tfidf-depth 200] [--tfidf-n 10]
 Writes evaluation/pool.csv, with one row per (qid, docid), one relevance column per rater, the final decision and
 notes. Rows are sorted by docid, and the CSV does not say which run returned each listing, at which rank or
-whether it came from the tf-idf step, so raters are not biased; that is in evaluation/pool_sources.csv.
+whether it came from the tf-idf step, so raters are not biased; that is in evaluation/pool_sources.csv (the sources
+file is named after the pool: --out evaluation/pool_m3.csv writes evaluation/pool_m3_sources.csv).
+
+Incremental pool, for new runs judged on top of the earlier judgements: --exclude leaves out the listings that are
+already in the given pools, so only the new ones are written, e.g.
+    python scripts/make_pool.py --setup configs/setup2.json --runs runs/setup3.run runs/setup4.run runs/p4.run \
+        --tfidf-n 0 --exclude evaluation/pool.csv --out evaluation/pool_m3.csv
 """
 import argparse
 import csv
@@ -213,6 +219,8 @@ def main():
     ap.add_argument("--keep", nargs="*", default=[],
                     help="earlier pool or pool_sources CSVs whose listings stay in the pool (e.g. after a setup change, "
                          "so the earlier runs can still be evaluated on the same judgements)")
+    ap.add_argument("--exclude", nargs="*", default=[],
+                    help="earlier pool CSVs whose listings are left out (incremental pool: only new listings)")
     args = ap.parse_args()
     solr = args.solr.rstrip("/")
 
@@ -242,6 +250,15 @@ def main():
                 pool[r["qid"]][r["docid"]].add("earlier pool")
     if args.keep:
         print(f"{kept} listings kept from the earlier pool ({', '.join(args.keep)})")
+    excluded = 0
+    for path in args.exclude:
+        with open(path, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                if pool[r["qid"]].pop(r["docid"], None) is not None:
+                    excluded += 1
+    if args.exclude:
+        print(f"{excluded} listings left out, as they are already in {', '.join(args.exclude)}")
+        top_k = {qid: len(docs) for qid, docs in pool.items()}
 
     meta, words = {}, {}
     for qid, docs in pool.items():
@@ -259,7 +276,7 @@ def main():
         print(f"{qid}: {len(pool[qid])} listings to judge ({top_k[qid]} from the top {args.k} of "
               f"{len(runs)} runs, {len(pool[qid]) - top_k[qid]} from tf-idf or the earlier pool)")
     write_pool(args.out, pool, meta, words, args.children)
-    sources = str(Path(args.out).with_name("pool_sources.csv"))
+    sources = str(Path(args.out).with_name(f"{Path(args.out).stem}_sources.csv"))
     write_sources(sources, pool, tfidf)
     print(f"wrote {args.out} and {sources}")
 

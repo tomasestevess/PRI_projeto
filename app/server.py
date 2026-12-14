@@ -127,9 +127,10 @@ def search(system, text, filters, near_q, fields, limit, children=0, params=None
             filters = [*filters, "{!parent which=$parents v=$near_q}"]
             params["near_q"] = near_q
         if children:
-            # poi_text inherits the mm of the request when it counts for the score, but not inside a subquery;
-            # without this, POIs that do not count for the score would be shown as evidence
-            params["top_pois.mm"] = config["query"]["params"]["mm"]
+            if "poi_text" in config["query"]["params"]:
+                # poi_text inherits the mm of the request when it counts for the score, but not inside a subquery;
+                # without this, POIs that do not count for the score would be shown as evidence
+                params["top_pois.mm"] = config["query"]["params"]["mm"]
             if near_q:  # the nearest POI that meets the filter
                 fields += ",near_poi:[subquery]"
                 params.update({"near_poi.q": near_q, "near_poi.fq": "{!term f=_nest_parent_ v=$row.id}",
@@ -347,5 +348,9 @@ if __name__ == "__main__":
     SOLR = args.solr.rstrip("/")
     POIS = load_pois()
     content_words("warm up")  # loads scikit-learn now and not in the first search
+    for config in SYSTEMS.values():  # and the embedding model of the dense setups (about 10 s)
+        if "embedding" in config:
+            from get_embeddings import query_vector
+            query_vector("warm up", config["embedding"]["model"])
     print(f"Search interface at http://127.0.0.1:{args.port}", flush=True)
     app.run(port=args.port, threaded=True)

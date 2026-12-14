@@ -9,6 +9,9 @@ score, through Solr's [subquery] transformer. The child queries are the ones of 
 nested documents (setup 1) are not affected.
 
 A query file is a JSON object with "query" (the text), "filter" (a list of fq), "fields" (fl) and "limit" (rows).
+For a setup with an "embedding" block (setup 3), the text is turned into a vector (scripts/get_embeddings.py) and
+sent as $query_vector to the knn query of the setup, by POST as in tutorial 7; the filters are applied before the
+knn search, so topK counts only the listings that pass them.
 
 Usage: python scripts/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
        python scripts/solr_query.py <query.json> --setup configs/setup2.json --children 3
@@ -80,6 +83,9 @@ def run(solr, config, query, children=0):
               "fq": query.get("filter", []), "fl": query["fields"], "rows": query.get("limit", 10),
               "wt": "json"}
     params.setdefault("q", query["query"])  # setup 1: edismax on the text itself
+    if "embedding" in config:  # setup 3: the knn query reads the vector of the text from $query_vector
+        from get_embeddings import query_vector
+        params["query_vector"] = query_vector(query["query"], config["embedding"]["model"])
     if children:
         sub, fl = child_params(config, query, children)
         params.update(sub)

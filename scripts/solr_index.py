@@ -1,7 +1,8 @@
 """Defines the explicit Solr schema of a setup (configs/setupN.json) and indexes data/processed/documents.jsonl.
 
 Setup 1 indexes the listings alone; setup 2 sends each listing as a parent document with its reviews and pois
-as nested child documents (see configs/ and docs/report_solr_schema.md).
+as nested child documents (see configs/ and docs/report_solr_schema.md). Setup 3 has the listings with their pois
+(for the "near" filters) and a dense vector per listing, from scripts/get_embeddings.py.
 
 The schema that is applied is also written to configs/schema_<setup>.json, in the Schema API format
 (add-field-type, add-field), so the repository always has the exact schema of each core.
@@ -68,7 +69,26 @@ def schema_fields(schema):
     fields += [field(n, "pfloat") for n in schema["float"]]
     fields += [field(n, "pdate") for n in schema["date"]]
     fields.append(field(schema["location"], "location"))
+    if "vector" in schema:
+        fields.append(field(schema["vector"]["name"], schema["vector"]["type"], indexed=True))
     return fields
+
+
+def vector_type(spec):
+    """The dense vector field type of a setup (setup 3), as in tutorial 7: HNSW graph, cosine similarity."""
+    return {"name": spec["type"], "class": "solr.DenseVectorField", "vectorDimension": spec["dimension"],
+            "similarityFunction": spec["similarity"], "knnAlgorithm": "hnsw"}
+
+
+def load_vectors(config):
+    """listing id -> vector (a list), from the file written by get_embeddings.py; empty for setups without one."""
+    if "embedding" not in config:
+        return {}
+    path = Path(__file__).resolve().parent.parent / config["embedding"]["file"]
+    if not path.exists():
+        raise SystemExit(f"{path} not found: run python scripts/get_embeddings.py --setup <setup> first")
+    data = np.load(path)
+    return dict(zip(data["ids"].tolist(), data["vectors"].tolist()))
 
 
 # _nest_parent_ holds the id of the parent listing of each review and POI; Solr fills it when the field exists
@@ -78,8 +98,10 @@ NEST_PARENT = {"name": "_nest_parent_", "type": "string", "indexed": True, "stor
 def schema_json(solr, config):
     """The schema of a setup in the Schema API format: its text field types and every field it declares.
     The other field types (string, pint, pfloat, plong, pdate, location) come with Solr's _default configset."""
-    return {"add-field-type": field_types(solr, config["analysis"]),
-            "add-field": schema_fields(config["schema"]) + [NEST_PARENT]}
+    types = field_types(solr, config["analysis"])
+    if "vector" in config["schema"]:
+        types.append(vector_type(config["schema"]["vector"]))
+    return {"add-field-type": types, "add-field": schema_fields(config["schema"]) + [NEST_PARENT]}
 
 
 def schema_path(config):
@@ -178,7 +200,7 @@ def nest(doc, config, translations):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--setup", default="configs/setup2.json", help="configs/setup1.json or configs/setup2.json")
+    ap.add_argument("--setup", default="configs/setup2.json", help="configs/setupN.json")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr", help="Solr base URL; the core is in the setup")
     ap.add_argument("--batch", type=int, default=200)
     ap.add_argument("--limit", type=int)
@@ -196,6 +218,9 @@ def main():
     density = PoiDensity()
     translations = load_translations() if config["nested"]["reviews"] else {}
     print(f"{len(translations)} translated reviews")
+    vectors = load_vectors(config)
+    if vectors:
+        print(f"{len(vectors)} listing vectors")
     if args.reset:
         call(f"{solr}/update?commit=true", {"delete": {"query": "*:*"}})
     start = time.time()
@@ -205,6 +230,8 @@ def main():
             listing = json.loads(line)
             density.add(listing)  # needs latitude and longitude, which clean() drops
             nest(listing, config, translations)
+            if vectors:
+                listing[config["schema"]["vector"]["name"]] = vectors[listing["id"]]
             batch.append(clean(listing, config["schema"]["date"]))
             if len(batch) == args.batch:
                 call(f"{solr}/update", batch)

@@ -1,0 +1,129 @@
+{
+  "setup": "setup3",
+  "core": "airbnb_s3",
+  "description": "Dense retrieval (tutorial 7): a vector of the name, description and amenities of each listing, all-MiniLM-L6-v2, knn by cosine. Nested POIs only for the 'near' filters; no reviews.",
+  "nested": {
+    "reviews": false,
+    "pois": true
+  },
+  "analysis": [
+    {
+      "name": "text_multi",
+      "kind": "multi"
+    },
+    {
+      "name": "text_en_fold",
+      "kind": "derived",
+      "base": "text_en"
+    },
+    {
+      "name": "text_pt_fold",
+      "kind": "derived",
+      "base": "text_pt"
+    }
+  ],
+  "synonyms": [],
+  "embedding": {
+    "model": "all-MiniLM-L6-v2",
+    "fields": [
+      "name",
+      "description",
+      "amenities"
+    ],
+    "file": "data/processed/listing_vectors.npz"
+  },
+  "schema": {
+    "text": {
+      "name": "text_multi",
+      "description": "text_en_fold",
+      "host_about": "text_multi",
+      "wikipedia_title": "text_multi",
+      "wikipedia_text": "text_pt_fold",
+      "poi_name": "text_multi"
+    },
+    "review_text": {},
+    "string": [
+      "doc_type",
+      "city",
+      "neighbourhood_cleansed",
+      "neighbourhood_group_cleansed",
+      "property_type",
+      "room_type",
+      "bathrooms_text",
+      "host_name",
+      "host_location",
+      "host_is_superhost",
+      "host_identity_verified",
+      "has_availability",
+      "listing_url",
+      "picture_url",
+      "category",
+      "type"
+    ],
+    "display_only": [
+      "bathrooms_text",
+      "host_name",
+      "listing_url",
+      "picture_url"
+    ],
+    "multi_string": [
+      "amenities"
+    ],
+    "int": [
+      "accommodates",
+      "number_of_reviews",
+      "number_of_reviews_ltm",
+      "number_of_reviews_l30d",
+      "number_of_reviews_ly",
+      "availability_30",
+      "availability_60",
+      "availability_90",
+      "availability_365",
+      "availability_eoy",
+      "poi_count_500m",
+      "food_count_500m"
+    ],
+    "long": [
+      "listing_id"
+    ],
+    "float": [
+      "price",
+      "bathrooms",
+      "bedrooms",
+      "beds",
+      "minimum_nights",
+      "reviews_per_month",
+      "host_listings_count",
+      "review_scores_rating",
+      "review_scores_accuracy",
+      "review_scores_cleanliness",
+      "review_scores_checkin",
+      "review_scores_communication",
+      "review_scores_location",
+      "review_scores_value",
+      "distance_m"
+    ],
+    "date": [
+      "first_review",
+      "last_review",
+      "date"
+    ],
+    "location": "location",
+    "not_stored": [
+      "wikipedia_text"
+    ],
+    "review_translated": [],
+    "vector": {
+      "name": "vector",
+      "type": "listingVector",
+      "dimension": 384,
+      "similarity": "cosine"
+    }
+  },
+  "query": {
+    "params": {
+      "q": "{!knn f=vector topK=1000 efSearchScaleFactor=4 v=$query_vector}",
+      "parents": "doc_type:listing"
+    }
+  }
+}

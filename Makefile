@@ -35,7 +35,7 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate app adhoc
+.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate embed hybrid pool-m3 app adhoc
 # Downloads raw data to data/raw/. Files that already exist are skipped, so reruns resume.
 collect: $(FILES)
 
@@ -94,16 +94,24 @@ solr-up:
 solr-down:
 	docker compose down
 
-# Defines the schema of both setups in Solr and writes it to configs/schema_setup1.json and schema_setup2.json,
+# Defines the schema of every setup in Solr and writes it to configs/schema_setupN.json,
 # without indexing. Only needed after changing a setup without reindexing (e.g. query-side analysis)
 schema: solr-up
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup1.json --schema-only
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup2.json --schema-only
+	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --schema-only
 
-# Defines the schema of both setups (configs/, also written to configs/schema_setupN.json) and reindexes everything in each one
-index: solr-up data/processed/documents.jsonl
+# Vectors of the listings for setup 3 (scripts/get_embeddings.py, all-MiniLM-L6-v2 as in tutorial 7)
+embed: data/processed/listing_vectors.npz
+
+data/processed/listing_vectors.npz: data/processed/documents.jsonl configs/setup3.json
+	$(PYTHON) -u scripts/get_embeddings.py --setup configs/setup3.json
+
+# Defines the schema of every setup (configs/, also written to configs/schema_setupN.json) and reindexes everything in each one
+index: solr-up data/processed/documents.jsonl data/processed/listing_vectors.npz
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup1.json --reset $(ARGS)
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup2.json --reset $(ARGS)
+	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --reset $(ARGS)
 
 # Validates the topics and the query files
 check-queries:
@@ -111,12 +119,12 @@ check-queries:
 
 # Validates the TREC run files written by run-queries
 check-runs:
-	$(PYTHON) scripts/check_queries.py --runs runs/setup1.run runs/setup2.run
+	$(PYTHON) scripts/check_queries.py --runs runs/setup1.run runs/setup2.run runs/setup3.run
 
-# Runs the in-scope topics on both setups and writes TREC run files in runs/.
+# Runs the in-scope topics on every setup and writes TREC run files in runs/.
 run-queries: check-queries solr-up
 	mkdir -p runs
-	for s in setup1 setup2; do \
+	for s in setup1 setup2 setup3; do \
 		rm -f runs/$$s.run; \
 		for n in $(QUERY_IDS); do \
 			$(PYTHON) scripts/solr_query.py scripts/queries/in$$n.$$s.json --setup configs/$$s.json --trec runs/$$s.run || exit 1; \
@@ -133,6 +141,12 @@ tie-ablation: check-queries solr-up
 pool: run-queries tie-ablation
 	$(PYTHON) scripts/make_pool.py --extra-runs "runs/tie/*.run"
 
+# Incremental pool for M3: the top 50 of setup 3, setup 4, P4 and setup 2 + aspects that is not in evaluation/pool.csv yet
+# (judge it with make judge RATER=<letter> ARGS="--pool evaluation/pool_m3.csv --independent")
+pool-m3: hybrid
+	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --runs runs/setup3.run runs/setup4.run runs/p4.run runs/aspects/setup2_aspects.run \
+		--tfidf-n 0 --exclude evaluation/pool.csv --out evaluation/pool_m3.csv
+
 # Interactive judgement of the pool: make judge RATER=A [ARGS="--qids IN1"]. One decision per listing, any rater can
 # judge any need; listings already judged by others are skipped. Answers go to evaluation/judgements_<RATER>.csv
 # With ARGS="--independent" every rater judges every listing (needed to measure agreement), ignoring the others' files.
@@ -142,7 +156,7 @@ judge:
 # Merges the judgements of every rater into evaluation/qrels.txt (one decision per listing; conflicts, if any, in
 # evaluation/conflicts.csv)
 qrels:
-	$(PYTHON) scripts/merge_judgements.py
+	$(PYTHON) scripts/merge_judgements.py --pool evaluation/pool.csv $(wildcard evaluation/pool_m3.csv)
 
 # Agreement among all the raters per need and overall: share of listings with every rater in agreement and Fleiss' kappa
 # (evaluation/agreement.csv); ARGS="--pairs" adds each pair of raters. Needs the judgements of at least two raters made
@@ -153,6 +167,13 @@ agreement:
 # P@50, AP, MAP, 11-point precision-recall curves and AUC of both setups (evaluation/metrics.csv, evaluation/figures/)
 evaluate:
 	$(PYTHON) scripts/evaluate.py
+
+# Hybrid runs by RRF (k = 60) from the runs of make run-queries: setup 4 = setup 2 + setup 3, and P4 = setup 2
+# with the aspect signals (scripts/aspect_boost.py) + setup 3
+hybrid:
+	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --out runs/setup4.run --name setup4
+	$(PYTHON) scripts/aspect_boost.py --run runs/setup2.run --out runs/aspects/setup2_aspects.run
+	$(PYTHON) scripts/hybrid.py --runs runs/aspects/setup2_aspects.run runs/setup3.run --out runs/p4.run --name p4
 
 # Search interface at http://127.0.0.1:5000 (Ctrl+C stops it, Solr keeps running). Needs make index and data/processed/
 app: solr-up
