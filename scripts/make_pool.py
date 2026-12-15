@@ -15,7 +15,9 @@ solr_query.py), so the raters see the evidence of each listing next to it. The q
 query file, scripts/queries/<qid>.<setup>.json.
 
 Usage: python scripts/make_pool.py [--k 50] [--children 3] [--extra-runs "runs/tie/*.run"]
-                                   [--tfidf-depth 200] [--tfidf-n 10]
+                                   [--tfidf-depth 200] [--tfidf-n 10] [--exclude evaluation/pool.csv]
+With --exclude, the listings of earlier pools are left out, so the new pool has only what is still to judge (as for
+the runs of P2, make pool-p2).
 Writes evaluation/pool.csv, with one row per (qid, docid), one relevance column per rater, the final decision and
 notes. Rows are sorted by docid, and the CSV does not say which run returned each listing, at which rank or
 whether it came from the tf-idf step, so raters are not biased; that is in evaluation/pool_sources.csv.
@@ -30,7 +32,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-from solr_query import child_params, content_words, word_pattern
+from solr_query import child_params, content_words, query_path, with_synonyms, word_pattern
 
 RATERS = ["rel_A", "rel_B", "rel_C", "rel_D"]
 FIELDS = ("id,name,neighbourhood_cleansed,price,accommodates,number_of_reviews,listing_url,description,amenities,"
@@ -213,6 +215,10 @@ def main():
     ap.add_argument("--keep", nargs="*", default=[],
                     help="earlier pool or pool_sources CSVs whose listings stay in the pool (e.g. after a setup change, "
                          "so the earlier runs can still be evaluated on the same judgements)")
+    ap.add_argument("--query-setup", help="read the query files <qid>.<this>.json (default: the setup that gives the "
+                                          "evidence); setup 3 uses the query files of setup 2")
+    ap.add_argument("--exclude", nargs="*", default=[],
+                    help="earlier pool CSVs whose listings are left out of this pool (already judged there)")
     args = ap.parse_args()
     solr = args.solr.rstrip("/")
 
@@ -221,7 +227,6 @@ def main():
     extra = sorted({p for pattern in args.extra_runs for p in (glob.glob(pattern) or [pattern])})
     runs = {**main_runs, **{Path(p).stem: read_run(p) for p in extra}}
     pool = build_pool(runs, args.k)
-    top_k = {qid: len(docs) for qid, docs in pool.items()}
 
     # Fields and children come from the setup with nested reviews and POIs; the listing fields are the same in
     # every core, so a setup without children only loses the evidence columns
@@ -242,12 +247,21 @@ def main():
                 pool[r["qid"]][r["docid"]].add("earlier pool")
     if args.keep:
         print(f"{kept} listings kept from the earlier pool ({', '.join(args.keep)})")
+    excluded = 0
+    for path in args.exclude:
+        with open(path, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                if pool.get(r["qid"], {}).pop(r["docid"], None) is not None:
+                    excluded += 1
+    if args.exclude:
+        print(f"{excluded} listings left out, already in {', '.join(args.exclude)}")
+    top_k = {qid: sum(1 for s in docs.values() if s - {"tfidf", "earlier pool"}) for qid, docs in pool.items()}
 
     meta, words = {}, {}
     for qid, docs in pool.items():
-        query_file = Path(args.queries) / f"{qid.lower()}.{source['setup']}.json"
+        query_file = query_path(args.queries, qid, args.query_setup or source["setup"])
         query = json.loads(query_file.read_text(encoding="utf-8")) if query_file.exists() else None
-        words[qid] = content_words(query["query"]).split() if query else []
+        words[qid] = with_synonyms(content_words(query["query"]).split(), source["synonyms"]) if query else []
         if query is None and args.children:
             print(f"{qid}: no {query_file}, so no reviews or POIs are shown")
         try:

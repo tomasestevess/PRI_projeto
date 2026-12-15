@@ -35,7 +35,8 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate adhoc
+.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate adhoc \
+	translate-wikipedia index-p2 p2 pool-p2
 # Downloads raw data to data/raw/. Files that already exist are skipped, so reruns resume.
 collect: $(FILES)
 
@@ -80,6 +81,11 @@ data/processed/documents.jsonl: data_processing.py $(FILES)
 translate: data/processed/documents.jsonl
 	$(PYTHON) -u scripts/translate_reviews.py
 
+# Translates the Wikipedia articles from Portuguese to English with the same models as the reviews
+# (data/processed/wikipedia_en.jsonl, about an hour; resumes when rerun). Used by setup 3 (P2)
+translate-wikipedia: data/processed/documents.jsonl
+	$(PYTHON) -u scripts/translate_wikipedia.py
+
 # 01 characterizes the raw data, 02 the processed collection; together they produce every statistic in the report
 analyze: data/processed/documents.jsonl
 	rm -rf analysis/figures
@@ -104,6 +110,22 @@ schema: solr-up
 index: solr-up data/processed/documents.jsonl
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup1.json --reset $(ARGS)
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup2.json --reset $(ARGS)
+
+# P2: setup 3 = setup 2 + English synonyms + the Wikipedia translated to English (configs/setup3.json, core airbnb_s3).
+# Needs make translate-wikipedia (and make translate, as setup 2). Only this core is reindexed
+index-p2: solr-up data/processed/documents.jsonl
+	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --reset $(ARGS)
+
+# P2: MAP and P@50 per need with and without synonyms and with wiki pt, en or both (evaluation/p2/ablation.csv,
+# runs/p2/). Run make index-p2 first
+p2: check-queries solr-up
+	$(PYTHON) scripts/synonyms_wiki_ablation.py $(ARGS)
+
+# P2: the listings of the top 50 of the P2 runs that are not in evaluation/pool.csv, to judge with
+# make judge RATER=A ARGS="--independent --pool evaluation/p2/pool.csv --setup configs/setup3.json" (evaluation/p2/pool.csv)
+pool-p2:
+	$(PYTHON) scripts/make_pool.py --setup configs/setup3.json --query-setup setup2 --runs runs/p2/*.run --tfidf-n 0 \
+		--exclude evaluation/pool.csv --out evaluation/p2/pool.csv
 
 # Validates the topics and the query files
 check-queries:
@@ -142,7 +164,7 @@ judge:
 # Merges the judgements of every rater into evaluation/qrels.txt (one decision per listing; conflicts, if any, in
 # evaluation/conflicts.csv)
 qrels:
-	$(PYTHON) scripts/merge_judgements.py
+	$(PYTHON) scripts/merge_judgements.py --pool evaluation/pool.csv $(wildcard evaluation/p2/pool.csv)
 
 # Agreement among all the raters per need and overall: share of listings with every rater in agreement and Fleiss' kappa
 # (evaluation/agreement.csv); ARGS="--pairs" adds each pair of raters. Needs the judgements of at least two raters made

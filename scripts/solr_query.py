@@ -48,6 +48,24 @@ def content_words(text):
                     if w.lower() not in ENGLISH_STOP_WORDS and w.lower() not in GENERIC)
 
 
+def with_synonyms(words, langs):
+    """The words plus their synonyms in the setup's synonym lists (SYNONYMS in solr_analysis.py), so that the evidence
+    shown to a rater also has the reviews that match through a synonym ("elevator" -> also "lift")."""
+    from solr_analysis import SYNONYMS
+    out = list(words)
+    for lang in langs:
+        for group in SYNONYMS[lang]:
+            if any(w.lower() in group for w in words):
+                out += [t for t in group if " " not in t and t not in out]
+    return out
+
+
+def query_path(folder, qid, setup):
+    """The query file of a need for a setup, <qid>.<setup>.json; setup 3 has none and uses the one of setup 2."""
+    path = Path(folder) / f"{qid.lower()}.{setup}.json"
+    return path if path.exists() else Path(folder) / f"{qid.lower()}.setup2.json"
+
+
 def word_pattern(words):
     """A regex for the given words matched by their first letters, so "check" also finds "checked" and "arrival"
     finds "arriving" (None without words)."""

@@ -50,6 +50,19 @@ make            # collect, process and analyze
 
 **make evaluate**: evaluates `runs/setup1.run` and `runs/setup2.run` against `evaluation/qrels.txt` with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation: P@50, AP and MAP, the 11-point interpolated precision-recall curve and its area (AUC). Writes `evaluation/metrics.csv` and the curves in `evaluation/figures/` (one per need and the mean, both setups in each, PNG and PDF).
 
+### P2: synonyms and Wikipedia in English
+
+Setup 3 (`configs/setup3.json`, core `airbnb_s3`) is setup 2 plus English synonyms applied to the query ("lift" also finds "elevator") and the Wikipedia articles translated from Portuguese to English, indexed in `wikipedia_text_en` next to the Portuguese `wikipedia_text`. Method and results: [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md).
+
+```
+make translate-wikipedia   # data/processed/wikipedia_en.jsonl, same models as the reviews (~15 min, resumes)
+make index-p2              # reindexes only airbnb_s3 (needs reviews_en.jsonl, like setup 2)
+make p2                    # MAP and P@50 per need: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv)
+make pool-p2               # the new top-50 listings not judged yet (evaluation/p2/pool.csv)
+make judge RATER=A ARGS="--independent --pool evaluation/p2/pool.csv --setup configs/setup3.json"
+make qrels && make p2      # the qrels include evaluation/p2/pool.csv; evaluate again
+```
+
 To run the complete exploratory analysis and regenerate the CSV tables and PDF figures:
 
 ```
@@ -66,6 +79,7 @@ scripts/osm_query.overpass.in   Overpass query, @BBOX@ is replaced by each city'
 scripts/fetch_wikipedia.py      fetches Wikipedia articles
 data_processing.py              cleans the raw data and builds the documents (make process)
 scripts/translate_reviews.py    translates the reviews to English (make translate)
+scripts/translate_wikipedia.py  translates the Wikipedia articles to English (make translate-wikipedia)
 docker-compose.yml              Solr container (make solr-up, make solr-down)
 scripts/solr_index.py           defines the Solr schema and indexes the documents (make index)
 scripts/solr_analysis.py        Solr text analysis and synonyms
@@ -77,6 +91,7 @@ scripts/judge.py                interactive relevance judgement of the pool (mak
 scripts/merge_judgements.py     merges the raters' judgements into the qrels (make qrels)
 scripts/agreement.py            agreement among the raters (make agreement)
 scripts/evaluate.py             P@50, AP, MAP and precision-recall curves (make evaluate)
+scripts/synonyms_wiki_ablation.py  P2: synonyms and Wikipedia pt/en on setup 3 (make p2)
 configs/                        one file per Solr setup (schema, analyzers, qf/pf) and the generated
                                 Solr schema of each (schema_setup1.json, schema_setup2.json)
 docs/query-format.md            query JSON format, common filters and block-join templates

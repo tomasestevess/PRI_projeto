@@ -9,7 +9,8 @@ overrules the majority. A "?" was saved as 0, so it counts as not relevant.
 Writes evaluation/qrels.txt (TREC: qid 0 docid rel) and says how many pooled listings are still to judge, how many
 have fewer judgements than the number of rater files, and how many ties are still to resolve.
 
-Usage: python scripts/merge_judgements.py [--pool evaluation/pool.csv]
+Usage: python scripts/merge_judgements.py [--pool evaluation/pool.csv [evaluation/p2/pool.csv ...]]
+Several pools are merged (the pool of M2 and the listings that P2 added); a pool file that does not exist is skipped.
 """
 import argparse
 import csv
@@ -28,12 +29,12 @@ def read_csv(path):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pool", default="evaluation/pool.csv")
+    ap.add_argument("--pool", nargs="+", default=["evaluation/pool.csv"])
     ap.add_argument("--dir", default="evaluation", help="folder of judgements_<rater>.csv and the outputs")
     args = ap.parse_args()
     d = Path(args.dir)
 
-    pool = [(r["qid"], r["docid"]) for r in read_csv(args.pool)]
+    pool = list(dict.fromkeys((r["qid"], r["docid"]) for path in args.pool for r in read_csv(path)))
     answers = defaultdict(list)  # (qid, docid) -> [(time, rel, rater, note)]
     files = sorted(d.glob("judgements_*.csv"))
     for path in files:
