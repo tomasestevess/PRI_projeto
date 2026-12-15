@@ -1,6 +1,6 @@
 # Relevance criteria of the test queries
 
-**Draft, to be approved by the group before any test run is looked at.** The test queries (`scripts/queries/test/`,
+**Approved by the group on 2026-12-15, before any test run was produced.** The test queries (`scripts/queries/test/`,
 `docs/topics/test_topics.trec`) check whether the M3 systems generalise beyond IN1–IN4. They are never INs: they
 have their own runs (`runs/test/`), pool, judgements and qrels (`evaluation/test/`), they are left out of the MAP of
 the INs, and no setting is chosen with them. The systems only get the text of the query and the filters that it

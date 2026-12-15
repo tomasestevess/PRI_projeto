@@ -214,8 +214,17 @@ answered.
   (parking, view, terrace, spacious, clean).
 - **Check-in signal.** Few reviews complain about the check-in (0.3%), and the prior gives the mean a weight of
   about 140 reviews. The signal stays near the mean for almost every listing, so it cannot separate them.
-- **The precision of the aspect words was not measured by hand.** `evaluation/aspects_sample.csv` has 1300
-  sampled matches with an empty `correct` column.
+- **Precision of the aspect words.** `evaluation/aspects_sample.csv` has 100 random matches per list, with
+  `correct` (1/0) and the `error` type. The labels were made by Claude, not by a group member; a sample
+  should be checked by hand. Precision is 0.90–0.99 for praise (quiet 0.92, family 0.90, check-in 0.97,
+  view 0.90, terrace 0.93, parking 0.95, spacious 0.98, clean 0.99) and 0.78–0.96 for complaints (quiet
+  0.78, check-in 0.80, parking 0.78, spacious 0.86, clean 0.96). The main errors:
+  - missed denials: "didn't notice any noise", "parking could not have been easier";
+  - other senses: WiFi codes, restaurants or bathroom locks counted as check-in complaints;
+  - praise that sits next to a complaint about the area: "a private garage, as parking in Porto is hard";
+  - affectionate size words: "a lovely tiny studio";
+  - the view pattern also matches "view" inside "reviews" (no leading word boundary);
+  - the terrace list counts any mention of a terrace, not praise.
 - **Untranslated reviews.** The 74,253 reviews that were not translated are not read by the signal, as they are
   not in setup 2.
 - **Not varied:**
