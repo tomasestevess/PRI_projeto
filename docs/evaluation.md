@@ -317,26 +317,23 @@ The document states that this decision should be confirmed against qrels by runn
 The README documents the following evaluation workflow. Run it after ensuring Solr is indexed with the final code/configuration and the environment is installed.
 
 ```bash
-# Generate the main retrieval runs
-make run-queries
+# Generate the retrieval runs and the tie-ablation runs
+make runs
 
-# Optionally include the tie-ablation runs in the pool
-make tie-ablation
-
-# Build the judgement pool (including extra tie runs if desired)
-make pool
+# Build the M2 judgement pool, with the tie runs (make pool builds the incremental M3 pool instead)
+python scripts/make_pool.py --extra-runs "runs/tie/*.run"
 
 # Each assessor judges independently (repeat for A, B, C, D)
-make judge RATER=A ARGS="--independent"
-make judge RATER=B ARGS="--independent"
-make judge RATER=C ARGS="--independent"
-make judge RATER=D ARGS="--independent"
+make judge RATER=A ARGS="--pool evaluation/pool.csv"
+make judge RATER=B ARGS="--pool evaluation/pool.csv"
+make judge RATER=C ARGS="--pool evaluation/pool.csv"
+make judge RATER=D ARGS="--pool evaluation/pool.csv"
 
 # Merge individual judgements and create TREC qrels
 make qrels
 
 # Measure inter-rater agreement
-make agreement
+make agreement ARGS="--pool evaluation/pool.csv"
 
 # Compute metrics, tables, comparison, and PR curves
 make evaluate
@@ -351,7 +348,7 @@ make agreement ARGS="--pairs"
 The qrels-based tie-ablation evaluation can be run as documented in `docs/tie-ablation.md`:
 
 ```bash
-make tie-ablation ARGS="--qrels evaluation/qrels.txt"
+make runs   # adds P@10, P@50 and MAP to evaluation/tie_ablation.csv once evaluation/qrels.txt exists
 ```
 
 ---

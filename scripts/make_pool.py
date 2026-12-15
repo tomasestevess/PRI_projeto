@@ -1,7 +1,7 @@
 """Builds the evaluation pool of each information need, to be judged by hand.
 
 The pool of a need has:
-  1. the top k (default 50) of each run, merged without duplicates. The runs are the ones of make run-queries
+  1. the top k (default 50) of each run, merged without duplicates. The runs are the ones of make runs
      and, with --extra-runs, other runs to be compared on the same judgements, such as the tie variants of
      scripts/tie_ablation.py (runs/tie/*.run);
   2. a semi-automatic extension: the results ranked k+1 to --tfidf-depth (default 200) in the main runs are

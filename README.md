@@ -29,34 +29,12 @@ make            # collect, process and analyze
 
 **make solr-up**: starts Solr in Docker and waits until the `airbnb` core answers. The admin interface is at http://localhost:8983. **make solr-down** stops it and keeps the index.
 
-**make index**: starts Solr if needed, defines the schema of every setup (see [Solr setups](#solr-setups)) and reindexes everything in each. Setups 2 and 3 need the listing vectors and setup 2 the aspect signals, which it computes first if they are missing (`make embed`, `make signals`). For a quick test: `make index ARGS="--limit 500"`.
+**make index**: starts Solr if needed, defines the schema of every setup (see [Solr setups](#solr-setups)) and reindexes everything in each. Setups 2 and dense need the listing vectors and setup 2 the aspect signals; both are computed first if they are missing:
 
-**make embed**: computes two vectors of each listing (`scripts/get_embeddings.py`) from its name, amenities and description: `intfloat/multilingual-e5-small` (multilingual, 512 word pieces, with the `query: `/`passage: ` prefixes) for dense and the hybrids, in `data/processed/listing_vectors_e5.npz`, and `all-MiniLM-L6-v2` (tutorial 7) for the ablation of the model, in `data/processed/listing_vectors_minilm.npz`. It takes about an hour on the CPU.
+- the vectors (`scripts/get_embeddings.py`) of each listing from its name, amenities and description: `intfloat/multilingual-e5-small` (multilingual, 512 word pieces, with the `query: `/`passage: ` prefixes) for dense and the hybrids, in `data/processed/listing_vectors_e5.npz`, and `all-MiniLM-L6-v2` (tutorial 7) for the ablation of the model, in `data/processed/listing_vectors_minilm.npz`. It takes about an hour on the CPU; if it is interrupted, run it again and it resumes.
+- the aspect signals of P4 (`scripts/aspect_signals.py`, `data/processed/aspects.csv`): in the reviews that setup 2 indexes, the smoothed share of those that praise each aspect of `configs/aspects.json` minus the share of those that complain about it, from -1 to 1, 0 without reviews.
 
-**make signals**: counts, in the reviews that setup 2 indexes, those that praise or complain about each aspect of `configs/aspects.json` and writes the aspect signals of P4 to `data/processed/aspects.csv` (`scripts/aspect_signals.py`): smoothed share of praise minus share of complaints, from -1 to 1, 0 without reviews.
-
-**make schema**: defines the schema of every setup without reindexing. Both `make index` and `make schema` write the schema they apply to `configs/schema_<setup>.json`, in the Solr Schema API format (`add-field-type`, `add-field`), so it can also be applied by hand: `curl -X POST -H 'Content-type:application/json' --data-binary @configs/schema_setup2.json http://localhost:8983/solr/<core>/schema`.
-
-**make run-queries**: starts Solr if needed and runs the in-scope queries IN1, IN2, IN3 and IN4 (`scripts/queries/inN.setupM.json`) on every setup. It writes the TREC run files `runs/setupN.run`, one line per result (`qid Q0 docid rank score runid`), with up to 1000 results per query (the pool only takes the top 50 of each, see `scripts/make_pool.py`). Run `make index` first. `make check-queries` validates the topics and query files (it runs before `make run-queries`); `make check-runs` validates the run files. The generated files in `runs/` are local outputs and are ignored by Git.
-
-**make tie-ablation**: runs the needs on both setups with `tie` from 0 to 1 and compares the rankings and latency (`evaluation/tie_ablation.csv`, `runs/tie/`); with judgements, `ARGS="--qrels evaluation/qrels.txt"` adds P@10, P@50 and MAP. Results and the choice of `tie` are in [docs/tie-ablation.md](docs/tie-ablation.md).
-
-**make pool**: builds the evaluation pool (`scripts/make_pool.py`) in `evaluation/pool.csv`: the top 50 of each run and of each tie variant, merged without duplicates, plus 10 listings per need chosen by tf-idf (topic against name and description) among the results ranked 51 to 200. Each row shows the evidence a rater needs: the sentences of the description and the amenities with words of the query; the listing's number of reviews and its 3 reviews and 3 POIs with words of the query, best match first (Solr `[subquery]` on setup 2, with stop words and words such as "apartment" removed, any word enough, and only reviews that really contain one, so the evidence is not hidden by the setup's stricter minimum match); and, for IN1 and IN2, the POIs that meet the need's POI condition of the setup 2 query, nearest first, one relevance column per rater, `final` and `notes`; which run or step added each listing is only in `evaluation/pool_sources.csv`, so the raters stay blind.
-
-**make judge RATER=A**: judges the pool in the terminal, one listing at a time, in a random order fixed per rater. It shows the criteria of the need and the evidence of the listing, never the setup or rank; `r`, `m` and `f <words>` fetch more reviews from Solr, `o` opens the listing page. Answers (1, 0, or ? saved as 0 with a note) go to `evaluation/judgements_<rater>.csv` after each one, so it can be stopped and resumed. The words of the query are highlighted in the reviews and POIs shown, and `ARGS="--recheck"` goes again through the rater's own 0 answers. There are two ways to use it:
-
-- **Every rater judges everything (the one we use for the agreement):** `make judge RATER=B ARGS="--independent"`. With `--independent` the rater judges every listing of the pool and the script does not read the other raters' files, so the judgements are independent. Do not open the other `evaluation/judgements_*.csv` before you finish, and do not talk to the other raters about the listings (see [docs/relevance-criteria.md](docs/relevance-criteria.md)).
-- **One decision per listing (to split the work):** without `--independent`, listings already judged by another rater (any `evaluation/judgements_*.csv`, so pull first) are skipped, and `ARGS="--qids IN1"` limits a rater to some needs.
-
-**make qrels** merges every rater's file into `evaluation/qrels.txt` (TREC format, `qid 0 docid rel`) and says how many listings are still to judge per need. A listing judged by one rater gets that rater's decision. A listing judged by several raters gets the majority decision. Every listing on which the raters did not all agree is listed in `evaluation/conflicts.csv` (the answer of each rater, the decision kept and how it was reached). A tie (for example 2 against 2) is kept as 0, like a "?", until the raters agree on it and write the decision in `evaluation/resolutions.csv` (columns `qid,docid,final,note`); a decision in that file overrules the majority. Run `make qrels` again after editing `resolutions.csv`.
-
-**make agreement**: the agreement among all the raters per need and overall (`scripts/agreement.py`, `evaluation/agreement.csv`). As every rater judges every listing, it is measured among all of them at once with Fleiss' kappa, which corrects the observed agreement for the agreement expected by chance. For each need, and for all the needs together (`ALL`), it gives the number of listings judged by every rater, the share of them on which every rater gave the same answer (`all_agree`), the mean share of pairs of raters that agree (`observed_agreement`) and Fleiss' kappa. It needs the judgements of at least two raters made with `--independent`; a listing that any rater has not judged yet is left out. Kappa is `nan` when all the answers of a need are the same. `ARGS="--pairs"` also writes the percent agreement and Cohen's kappa of every pair of raters (`evaluation/agreement_pairs.csv`), to see if one rater is far from the others.
-
-**make evaluate**: evaluates `runs/setup1.run` and `runs/setup2.run` against `evaluation/qrels.txt` with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation: P@50, AP and MAP, the 11-point interpolated precision-recall curve and its area (AUC). Writes `evaluation/metrics.csv` and the curves in `evaluation/figures/` (one per need and the mean, both setups in each, PNG and PDF).
-
-**make evaluate-m3**: the same metrics for M3 on IN1–IN4 (after `make hybrid` and `make qrels` with `evaluation/pool_m3.csv` judged), every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid). `scripts/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
-
-**Test queries**: 11 queries that are not INs (`scripts/queries/test/`, `docs/topics/test_topics.trec`, criteria in `docs/test-relevance-criteria.md`), only to see whether the M3 gains generalise; never used to choose a setting. `make test-runs` writes `runs/test/`, `make pool-test` the top 10 of each system in `evaluation/test/pool.csv` (judge it with `make judge RATER=A ARGS="--pool evaluation/test/pool.csv --criteria docs/test-relevance-criteria.md --queries scripts/queries/test --out evaluation/test/judgements_A.csv --independent"`), then `make qrels-test`, `make agreement-test` and `make evaluate-test` (P@10 in `evaluation/test/`).
+For a quick test: `make index ARGS="--limit 500"`. `make index ARGS="--schema-only"` only defines the schemas, without reindexing. The schema applied is also written to `configs/schema_<setup>.json`, in the Solr Schema API format (`add-field-type`, `add-field`), so it can be applied by hand: `curl -X POST -H 'Content-type:application/json' --data-binary @configs/schema_setup2.json http://localhost:8983/solr/<core>/schema`.
 
 **make app**: starts Solr if needed and the search interface at http://127.0.0.1:5000 (see [Search interface](#search-interface)). Run `make index` first; another port: `make app ARGS="--port 5001"`.
 
@@ -68,6 +46,45 @@ make analyze
 
 The two analysis notebooks are executed with `jupyter nbconvert`; the `Makefile` uses
 the `.venv` Python automatically when that environment exists.
+
+### Evaluation
+
+The evaluation targets work on one query set, chosen with `SET`: `SET=in` (the default) for the in-scope needs IN1–IN4, `SET=test` for the test queries of M3. The test queries (11 queries that are not INs: `scripts/queries/test/`, `docs/topics/test_topics.trec`, criteria in `docs/test-relevance-criteria.md`) are only used to see whether the M3 gains generalise. They have their own runs (`runs/test/`), pool, judgements, qrels and metrics (`evaluation/test/`), are judged on the top 10 (P@10) and are never used to choose a setting. The order is the same for both:
+
+```
+make runs                 # or: make runs SET=test
+make pool
+make judge RATER=A
+make qrels
+make agreement
+make evaluate
+```
+
+**make runs**: starts Solr if needed, validates the topics and query files, runs every query and validates the run files. The run files are in TREC format, one line per result (`qid Q0 docid rank score runid`), with up to 1000 results per query. Run `make index` first. The generated files in `runs/` are local outputs and are ignored by Git. With `SET=in` it writes:
+
+- `runs/setup1.run`, `runs/setup2.run` and `runs/dense.run`, from the queries `scripts/queries/inN.<setup>.json`;
+- the ablation of the eDisMax `tie` from 0 to 1 on setups 1 and 2, with rankings and latency (`runs/tie/`, `evaluation/tie_ablation.csv`; with P@10, P@50 and MAP once `evaluation/qrels.txt` exists). Results and the choice of `tie` are in [docs/tie-ablation.md](docs/tie-ablation.md);
+- the M3 variants computed in Solr (`scripts/m3_runs.py`): setup 2 with the aspect signals (`runs/setup2_aspects.run`, the lexical part of P4) and, in `runs/m3/`, its ablations (other forms of the signal, the aspect words alone, the Airbnb rating, weight 1.5 on the reviews), dense with MiniLM, re-ranking of the setup 2 top 100 by cosine and min-max fusion. It also checks that setup 2 and dense give the same results after the reindex and writes the latency of every variant to `evaluation/latency.csv`;
+- the hybrids by RRF (`scripts/hybrid.py`, k = 60, depth 100): `runs/hybrid.run` (setup 2 + dense) and `runs/p4_aspects.run` (setup 2 with the aspect signals + dense), and the ablation of k and of the depth in `runs/m3/`.
+
+With `SET=test` it writes only the systems compared on the test queries: setup 2, dense, hybrid and p4_aspects (`runs/test/`).
+
+**make pool**: builds the pool to judge from the runs of `make runs` (`scripts/make_pool.py`). With `SET=in`, `evaluation/pool_m3.csv`: the top 50 of every M3 system and variant that is not in the M2 pool yet. With `SET=test`, `evaluation/test/pool.csv`: the top 10 of each system. Each row shows the evidence a rater needs: the sentences of the description and the amenities with words of the query; the listing's number of reviews and its 3 reviews and 3 POIs with words of the query, best match first (Solr `[subquery]` on setup 2, with stop words and words such as "apartment" removed, any word enough, and only reviews that really contain one, so the evidence is not hidden by the setup's stricter minimum match); and, for IN1 and IN2, the POIs that meet the need's POI condition of the setup 2 query, nearest first; one relevance column per rater, `final` and `notes`. Which run added each listing is only in `<pool>_sources.csv`, so the raters stay blind.
+
+The M2 pool, `evaluation/pool.csv`, is judged and closed, and `make pool` never writes it. It was built from the top 50 of setups 1 and 2 and of each tie variant, plus 10 listings per need chosen by tf-idf (topic against name and description) among the results ranked 51 to 200: `python scripts/make_pool.py --extra-runs "runs/tie/*.run"`.
+
+**make judge RATER=A**: judges the pool of the set in the terminal, one listing at a time, in a random order fixed per rater. It shows the criteria of the need and the evidence of the listing, never the setup or rank; `r`, `m` and `f <words>` fetch more reviews from Solr, `o` opens the listing page. Answers (1, 0, or ? saved as 0 with a note) go to `evaluation/judgements_<rater>.csv` (`evaluation/test/` with `SET=test`) after each one, so it can be stopped and resumed. The words of the query are highlighted in the reviews and POIs shown. `ARGS="--qids IN1"` limits it to some needs and `ARGS="--recheck"` goes again through the rater's own 0 answers. Every rater judges every listing and the script does not read the other raters' files (`--independent`), so the judgements are independent and the agreement can be measured. Do not open the other judgement files before you finish, and do not talk to the other raters about the listings (see [docs/relevance-criteria.md](docs/relevance-criteria.md)). To split the work instead, with one decision per listing, run `scripts/judge.py` without `--independent`: listings already judged by another rater are skipped.
+
+**make qrels** merges every rater's file into `evaluation/qrels.txt` (`evaluation/test/qrels.txt` with `SET=test`; TREC format, `qid 0 docid rel`) and says how many listings are still to judge per need. With `SET=in` it merges the M2 and the M3 pools, so every run is evaluated with the same qrels. A listing judged by one rater gets that rater's decision. A listing judged by several raters gets the majority decision. Every listing on which the raters did not all agree is listed in `conflicts.csv` (the answer of each rater, the decision kept and how it was reached). A tie (for example 2 against 2) is kept as 0, like a "?", until the raters agree on it and write the decision in `resolutions.csv` (columns `qid,docid,final,note`); a decision in that file overrules the majority. Run `make qrels` again after editing `resolutions.csv`.
+
+**make agreement**: the agreement among all the raters per need and overall (`scripts/agreement.py`, `agreement.csv`), on the pool of the set (`ARGS="--pool evaluation/pool.csv"` for the M2 pool). As every rater judges every listing, it is measured among all of them at once with Fleiss' kappa, which corrects the observed agreement for the agreement expected by chance. For each need, and for all the needs together (`ALL`), it gives the number of listings judged by every rater, the share of them on which every rater gave the same answer (`all_agree`), the mean share of pairs of raters that agree (`observed_agreement`) and Fleiss' kappa. It needs the judgements of at least two raters; a listing that any rater has not judged yet is left out. Kappa is `nan` when all the answers of a need are the same. `ARGS="--pairs"` also writes the percent agreement and Cohen's kappa of every pair of raters (`agreement_pairs.csv`), to see if one rater is far from the others.
+
+**make evaluate**: evaluates the runs against the qrels with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation. With `SET=in`:
+
+- `evaluation/metrics.csv` and `evaluation/figures/`: setups 1 and 2 of M2, with P@50, AP, MAP, the 11-point interpolated precision-recall curve and its area (AUC), one figure per need and the mean (PNG and PDF);
+- the same metrics for M3, every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_p4_alt/` (the aspect words, the rating, weight 1.5 on the reviews), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid).
+
+With `SET=test`: P@10 of every system and its wins, ties and losses per query against setup 2 (`evaluation/test/`). `scripts/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
 
 ## Search interface
 A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid and P4 aspetos (`p4_aspects`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
@@ -90,23 +107,23 @@ docker-compose.yml              Solr container (make solr-up, make solr-down)
 scripts/solr_index.py           defines the Solr schema and indexes the documents (make index)
 scripts/solr_analysis.py        Solr text analysis and synonyms
 scripts/solr_query.py           runs a query file on one or more setups
-scripts/check_queries.py        validates the topics, the query files and the run files (make check-queries, make check-runs)
-scripts/tie_ablation.py         ablation of the eDisMax tie (make tie-ablation)
-scripts/make_pool.py            builds the evaluation pool (make pool)
+scripts/check_queries.py        validates the topics, the query files and the run files (make runs)
+scripts/tie_ablation.py         ablation of the eDisMax tie (make runs)
+scripts/make_pool.py            builds the evaluation pools (make pool)
 scripts/judge.py                interactive relevance judgement of the pool (make judge)
 scripts/merge_judgements.py     merges the raters' judgements into the qrels (make qrels)
 scripts/agreement.py            agreement among the raters (make agreement)
-scripts/evaluate.py             P@50, AP, MAP and precision-recall curves (make evaluate)
-scripts/get_embeddings.py       vectors of the listings, e5 and MiniLM (make embed)
-scripts/aspect_signals.py       aspect signals of P4 from the reviews (make signals)
+scripts/evaluate.py             P@50, AP, MAP, P@10 and precision-recall curves (make evaluate)
+scripts/get_embeddings.py       vectors of the listings, e5 and MiniLM (make index)
+scripts/aspect_signals.py       aspect signals of P4 from the reviews (make index)
 scripts/query_aspects.py        aspects that a query asks for (P4)
-scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make m3-runs)
-scripts/hybrid.py               hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make hybrid)
-scripts/queries/test/           test queries of M3 (not INs; make test-runs, make evaluate-test)
+scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make runs)
+scripts/hybrid.py               hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make runs)
+scripts/queries/test/           test queries of M3 (not INs; SET=test)
 scripts/knn_recall.py           HNSW search against the exact one, on the development queries
 scripts/embedding_quality.py    angle between the query and the relevant and non-relevant listings
 scripts/queries/dev/            development queries: only for settings that do not depend on relevance
-evaluation/pool_m3.csv          incremental pool of M3: new listings of every new system and variant (make pool-m3)
+evaluation/pool_m3.csv          incremental pool of M3: new listings of every new system and variant (make pool)
 app/                            search interface: Flask server and static page (make app)
 configs/                        one file per Solr setup (schema, analyzers, qf/pf) and the generated
                                 Solr schema of each (schema_<setup>.json)

@@ -248,7 +248,7 @@ def main():
     runs = {}
     for p in args.runs:
         if not Path(p).exists():
-            sys.exit(f"{p} not found (run `make run-queries` first)")
+            sys.exit(f"{p} not found (run `make runs` first)")
         name = Path(p).stem
         if name in runs:
             sys.exit(f"two runs are named {name}: they would overwrite each other in the tables")

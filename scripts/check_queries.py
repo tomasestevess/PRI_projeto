@@ -128,7 +128,7 @@ def check_runs(paths, test_ids):
         p = Path(path)
         expected = test_ids if "test" in p.parts else IN_SCOPE
         if not p.exists():
-            err(f"{path}: not found (run make run-queries)")
+            err(f"{path}: not found (run make runs)")
             continue
         per_q, seen = {}, set()
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):

@@ -1,6 +1,6 @@
 # Ablation study of the eDisMax `tie`
 
-`make tie-ablation` (`scripts/tie_ablation.py`) runs the four information needs on both setups with
+`make runs` (`scripts/tie_ablation.py`) runs the four information needs on both setups with
 `tie` = 0, 0.1, 0.2, 0.3, 0.5, 0.7 and 1. Results: `evaluation/tie_ablation.csv` and `runs/tie/*.run`.
 
 ## What `tie` does here
@@ -65,6 +65,6 @@ Per need (RBO against 0.1, for tie = 0 / 0.3 / 0.5 / 1):
   the others only break ties), it sits in the range where rankings are stable, and the higher values change
   the ranking for a reason that does not fit the needs (conclusion 2).
 - **To confirm with the judgements**, set before seeing them: run
-  `make tie-ablation ARGS="--qrels evaluation/qrels.txt"` and keep the value with the highest MAP over both
+  `make runs` (or `python scripts/tie_ablation.py --qrels evaluation/qrels.txt`) and keep the value with the highest MAP over both
   setups. If no value beats 0.1 by more than 0.01 MAP, keep 0.1. The value chosen is the same for every need
   and both setups.
