@@ -1,16 +1,17 @@
 """Hybrid run by Reciprocal Rank Fusion (RRF) of two or more runs: setup 4 (setup 2 + setup 3) and the full P4
-(setup 2 with the aspect signals + setup 3).
+(setup 2 with the aspect signals + setup 3), as in 00b pipeline 11 and the neural IR slide 56.
 
 For each query, a listing gets the sum over the runs of 1 / (k + rank), where rank is its position in that run
 (from 1); a run that does not have it adds nothing. RRF uses only the ranks, so the scores of the runs, which are on
 different scales (BM25 against cosine), never need to be normalised. k = 60 is the value of the paper that proposed
 RRF (Cormack, Clarke and Buettcher, SIGIR 2009), fixed before any evaluation; a larger k gives the lower ranks more
-weight. Ties are broken by the best rank in any run, then by the docid, so the output does not depend on the order
-of the lines.
+weight. Only the top 100 of each run are fused (depth 100, also fixed before any evaluation), so a fused run has at
+most 200 listings per query. Ties are broken by the best rank in any run, then by the docid, so the output does not
+depend on the order of the lines. Other values of k and of the depth are only for the ablation study.
 
 Usage: python scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --out runs/setup4.run --name setup4
-       python scripts/hybrid.py --runs runs/aspects/setup2_aspects.run runs/setup3.run --out runs/p4.run --name p4
-Options: --k 60, --depth 1000 (ranks of each run that are read), --limit 1000 (results written per query).
+       python scripts/hybrid.py --runs runs/setup2_aspects.run runs/setup3.run --out runs/p4.run --name p4
+Options: --k 60, --depth 100 (ranks of each run that are read), --limit 1000 (results written per query).
 """
 import argparse
 from collections import defaultdict
@@ -52,7 +53,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--name", required=True, help="run id written in the last column")
     ap.add_argument("--k", type=float, default=60)
-    ap.add_argument("--depth", type=int, default=1000)
+    ap.add_argument("--depth", type=int, default=100)
     ap.add_argument("--limit", type=int, default=1000)
     args = ap.parse_args()
     if len(args.runs) < 2:

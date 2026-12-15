@@ -1,0 +1,7 @@
+{
+  "description": "Development query (not an IN and not a test query): only to check settings that do not depend on relevance, such as the HNSW search against an exact one. Never reported.",
+  "query": "house with a garden and a swimming pool",
+  "filter": ["doc_type:listing", "city:lisboa"],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

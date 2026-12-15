@@ -1,7 +1,7 @@
 {
   "setup": "setup3",
   "core": "airbnb_s3",
-  "description": "Dense retrieval (tutorial 7): a vector of the name, description and amenities of each listing, all-MiniLM-L6-v2, knn by cosine. Nested POIs only for the 'near' filters; no reviews.",
+  "description": "Dense retrieval (tutorial 7, expanded): a vector of the name, amenities and description of each listing, intfloat/multilingual-e5-small, knn by cosine. all-MiniLM-L6-v2 (the model of the tutorial) in vector_minilm, for the ablation of the model. Nested POIs only for the 'near' filters; no reviews.",
   "nested": {
     "reviews": false,
     "pois": true
@@ -23,15 +23,34 @@
     }
   ],
   "synonyms": [],
-  "embedding": {
-    "model": "all-MiniLM-L6-v2",
-    "fields": [
-      "name",
-      "description",
-      "amenities"
-    ],
-    "file": "data/processed/listing_vectors.npz"
-  },
+  "embeddings": [
+    {
+      "field": "vector",
+      "param": "query_vector",
+      "model": "intfloat/multilingual-e5-small",
+      "query_prefix": "query: ",
+      "passage_prefix": "passage: ",
+      "fields": [
+        "name",
+        "amenities",
+        "description"
+      ],
+      "file": "data/processed/listing_vectors_e5.npz"
+    },
+    {
+      "field": "vector_minilm",
+      "param": "query_vector_minilm",
+      "model": "all-MiniLM-L6-v2",
+      "query_prefix": "",
+      "passage_prefix": "",
+      "fields": [
+        "name",
+        "amenities",
+        "description"
+      ],
+      "file": "data/processed/listing_vectors_minilm.npz"
+    }
+  ],
   "schema": {
     "text": {
       "name": "text_multi",
@@ -114,7 +133,6 @@
     ],
     "review_translated": [],
     "vector": {
-      "name": "vector",
       "type": "listingVector",
       "dimension": 384,
       "similarity": "cosine"

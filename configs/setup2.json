@@ -1,7 +1,7 @@
 {
   "setup": "setup2",
   "core": "airbnb_s2",
-  "description": "Listings with nested reviews (English, translated) and POIs, per-language analyzers.",
+  "description": "Listings with nested reviews (English, translated) and POIs, per-language analyzers. The index also has the e5 vector of each listing and its aspect signals, for the M3 variants (scripts/m3_runs.py); this query uses neither.",
   "nested": {
     "reviews": true,
     "pois": true
@@ -23,6 +23,25 @@
     }
   ],
   "synonyms": [],
+  "embeddings": [
+    {
+      "field": "vector",
+      "param": "query_vector",
+      "model": "intfloat/multilingual-e5-small",
+      "query_prefix": "query: ",
+      "passage_prefix": "passage: ",
+      "fields": [
+        "name",
+        "amenities",
+        "description"
+      ],
+      "file": "data/processed/listing_vectors_e5.npz"
+    }
+  ],
+  "signals": {
+    "file": "data/processed/aspects.csv",
+    "prefix": "aspect_"
+  },
   "schema": {
     "text": {
       "name": "text_multi",
@@ -118,7 +137,12 @@
       "de",
       "it",
       "nl"
-    ]
+    ],
+    "vector": {
+      "type": "listingVector",
+      "dimension": 384,
+      "similarity": "cosine"
+    }
   },
   "query": {
     "params": {

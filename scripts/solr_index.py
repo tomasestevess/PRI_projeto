@@ -2,7 +2,14 @@
 
 Setup 1 indexes the listings alone; setup 2 sends each listing as a parent document with its reviews and pois
 as nested child documents (see configs/ and docs/report_solr_schema.md). Setup 3 has the listings with their pois
-(for the "near" filters) and a dense vector per listing, from scripts/get_embeddings.py.
+(for the "near" filters) and dense vectors per listing.
+
+Two optional blocks of a setup add fields to each listing:
+  "embeddings"  one dense vector field per entry, from the file of scripts/get_embeddings.py (setup 3; setup 2 also
+                has the e5 vector, for the native hybrid variants of M3)
+  "signals"     every column of a CSV (keyed by listing id) whose name starts with the given prefix, as pfloat
+                fields; setup 2 has the aspect signals of P4 (data/processed/aspects.csv, scripts/aspect_signals.py),
+                for the boost of the lexical part. Neither block changes the ranking of the setup's own query.
 
 The schema that is applied is also written to configs/schema_<setup>.json, in the Schema API format
 (add-field-type, add-field), so the repository always has the exact schema of each core.
@@ -11,6 +18,7 @@ Usage: python scripts/solr_index.py --setup configs/setup2.json [--solr http://1
                                     [--batch 200] [--limit N] [--reset] [--schema-only]
 """
 import argparse
+import csv
 import json
 import sys
 import time
@@ -26,6 +34,7 @@ import data_processing as dp
 from solr_analysis import define_analysis, field_types
 from translate_reviews import load_translations
 
+ROOT = Path(__file__).resolve().parent.parent
 DOCS = "data/processed/documents.jsonl"
 
 # Redundant or without value for search. Dropped before indexing, and removed from the schema if left over.
@@ -51,8 +60,9 @@ def call(url, payload):
         raise SystemExit(f"{e}\n{e.read().decode()[:2000]}")
 
 
-def schema_fields(schema):
-    """The (name, type, extra attributes) of every field of a setup, from its "schema" block."""
+def schema_fields(schema, vector_fields=(), signal_fields=()):
+    """The (name, type, extra attributes) of every field of a setup, from its "schema" block, plus its vector
+    and signal fields."""
     display = set(schema["display_only"])
     not_stored = set(schema["not_stored"])
 
@@ -69,26 +79,46 @@ def schema_fields(schema):
     fields += [field(n, "pfloat") for n in schema["float"]]
     fields += [field(n, "pdate") for n in schema["date"]]
     fields.append(field(schema["location"], "location"))
-    if "vector" in schema:
-        fields.append(field(schema["vector"]["name"], schema["vector"]["type"], indexed=True))
+    fields += [field(name, schema["vector"]["type"], indexed=True) for name in vector_fields]
+    fields += [field(name, "pfloat") for name in signal_fields]
     return fields
 
 
 def vector_type(spec):
-    """The dense vector field type of a setup (setup 3), as in tutorial 7: HNSW graph, cosine similarity."""
+    """The dense vector field type of a setup, as in tutorial 7: HNSW graph, cosine similarity."""
     return {"name": spec["type"], "class": "solr.DenseVectorField", "vectorDimension": spec["dimension"],
             "similarityFunction": spec["similarity"], "knnAlgorithm": "hnsw"}
 
 
 def load_vectors(config):
-    """listing id -> vector (a list), from the file written by get_embeddings.py; empty for setups without one."""
-    if "embedding" not in config:
+    """vector field -> {listing id -> vector (a list)}, from the files written by get_embeddings.py."""
+    vectors = {}
+    for spec in config.get("embeddings", []):
+        path = ROOT / spec["file"]
+        if not path.exists():
+            raise SystemExit(f"{path} not found: run python scripts/get_embeddings.py --setup <setup> first")
+        data = np.load(path)
+        vectors[spec["field"]] = dict(zip(data["ids"].tolist(), data["vectors"].tolist()))
+    return vectors
+
+
+def load_signals(config):
+    """listing id -> {signal field: value}, from the "signals" block (empty without one)."""
+    if "signals" not in config:
         return {}
-    path = Path(__file__).resolve().parent.parent / config["embedding"]["file"]
-    if not path.exists():
-        raise SystemExit(f"{path} not found: run python scripts/get_embeddings.py --setup <setup> first")
-    data = np.load(path)
-    return dict(zip(data["ids"].tolist(), data["vectors"].tolist()))
+    spec = config["signals"]
+    with open(ROOT / spec["file"], encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    names = [c for c in rows[0] if c.startswith(spec["prefix"])]
+    return {f"listing_{r['id']}": {n: float(r[n]) for n in names} for r in rows}
+
+
+def signal_names(config):
+    """The signal fields of a setup, from the header of its signals file."""
+    if "signals" not in config:
+        return []
+    with open(ROOT / config["signals"]["file"], encoding="utf-8", newline="") as f:
+        return [c for c in next(csv.reader(f)) if c.startswith(config["signals"]["prefix"])]
 
 
 # _nest_parent_ holds the id of the parent listing of each review and POI; Solr fills it when the field exists
@@ -101,11 +131,13 @@ def schema_json(solr, config):
     types = field_types(solr, config["analysis"])
     if "vector" in config["schema"]:
         types.append(vector_type(config["schema"]["vector"]))
-    return {"add-field-type": types, "add-field": schema_fields(config["schema"]) + [NEST_PARENT]}
+    vector_fields = [spec["field"] for spec in config.get("embeddings", [])]
+    fields = schema_fields(config["schema"], vector_fields, signal_names(config))
+    return {"add-field-type": types, "add-field": fields + [NEST_PARENT]}
 
 
 def schema_path(config):
-    return Path(__file__).resolve().parent.parent / "configs" / f"schema_{config['setup']}.json"
+    return ROOT / "configs" / f"schema_{config['setup']}.json"
 
 
 def define_schema(solr, config):
@@ -218,9 +250,11 @@ def main():
     density = PoiDensity()
     translations = load_translations() if config["nested"]["reviews"] else {}
     print(f"{len(translations)} translated reviews")
-    vectors = load_vectors(config)
-    if vectors:
-        print(f"{len(vectors)} listing vectors")
+    vectors, signals = load_vectors(config), load_signals(config)
+    for name, by_id in vectors.items():
+        print(f"{len(by_id)} listing vectors in {name}")
+    if signals:
+        print(f"{len(next(iter(signals.values())))} signals of {len(signals)} listings")
     if args.reset:
         call(f"{solr}/update?commit=true", {"delete": {"query": "*:*"}})
     start = time.time()
@@ -230,8 +264,9 @@ def main():
             listing = json.loads(line)
             density.add(listing)  # needs latitude and longitude, which clean() drops
             nest(listing, config, translations)
-            if vectors:
-                listing[config["schema"]["vector"]["name"]] = vectors[listing["id"]]
+            for name, by_id in vectors.items():
+                listing[name] = by_id[listing["id"]]
+            listing.update(signals.get(listing["id"], {}))
             batch.append(clean(listing, config["schema"]["date"]))
             if len(batch) == args.batch:
                 call(f"{solr}/update", batch)

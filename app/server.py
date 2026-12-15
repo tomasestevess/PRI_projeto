@@ -24,7 +24,7 @@ from nltk.stem import PorterStemmer
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from solr_query import GENERIC, content_words, run  # noqa: E402
+from solr_query import GENERIC, content_words, run, vector_params  # noqa: E402
 
 SOLR = "http://127.0.0.1:8983/solr"
 BASELINE = "setup2"  # the M2 system that the others are compared with
@@ -348,9 +348,7 @@ if __name__ == "__main__":
     SOLR = args.solr.rstrip("/")
     POIS = load_pois()
     content_words("warm up")  # loads scikit-learn now and not in the first search
-    for config in SYSTEMS.values():  # and the embedding model of the dense setups (about 10 s)
-        if "embedding" in config:
-            from get_embeddings import query_vector
-            query_vector("warm up", config["embedding"]["model"])
+    for config in SYSTEMS.values():  # and the embedding models that the systems use (about 10 s)
+        vector_params(config, config["query"]["params"], "warm up")
     print(f"Search interface at http://127.0.0.1:{args.port}", flush=True)
     app.run(port=args.port, threaded=True)

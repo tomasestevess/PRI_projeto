@@ -29,9 +29,11 @@ make            # collect, process and analyze
 
 **make solr-up**: starts Solr in Docker and waits until the `airbnb` core answers. The admin interface is at http://localhost:8983. **make solr-down** stops it and keeps the index.
 
-**make index**: starts Solr if needed, defines the schema of every setup (see [Solr setups](#solr-setups)) and reindexes everything in each. Setup 3 needs the listing vectors, which it computes first if they are missing (`make embed`). For a quick test: `make index ARGS="--limit 500"`.
+**make index**: starts Solr if needed, defines the schema of every setup (see [Solr setups](#solr-setups)) and reindexes everything in each. Setups 2 and 3 need the listing vectors and setup 2 the aspect signals, which it computes first if they are missing (`make embed`, `make signals`). For a quick test: `make index ARGS="--limit 500"`.
 
-**make embed**: computes the vector of each listing for setup 3 (`scripts/get_embeddings.py`, `all-MiniLM-L6-v2` as in tutorial 7) in `data/processed/listing_vectors.npz`. It takes about 20 minutes on the CPU.
+**make embed**: computes two vectors of each listing (`scripts/get_embeddings.py`) from its name, amenities and description: `intfloat/multilingual-e5-small` (multilingual, 512 word pieces, with the `query: `/`passage: ` prefixes) for setup 3 and the hybrids, in `data/processed/listing_vectors_e5.npz`, and `all-MiniLM-L6-v2` (tutorial 7) for the ablation of the model, in `data/processed/listing_vectors_minilm.npz`. It takes about an hour on the CPU.
+
+**make signals**: counts, in the reviews that setup 2 indexes, those that praise or complain about each aspect of `configs/aspects.json` and writes the aspect signals of P4 to `data/processed/aspects.csv` (`scripts/aspect_signals.py`): smoothed share of praise minus share of complaints, from -1 to 1, 0 without reviews.
 
 **make schema**: defines the schema of every setup without reindexing. Both `make index` and `make schema` write the schema they apply to `configs/schema_setupN.json`, in the Solr Schema API format (`add-field-type`, `add-field`), so it can also be applied by hand: `curl -X POST -H 'Content-type:application/json' --data-binary @configs/schema_setup2.json http://localhost:8983/solr/<core>/schema`.
 
@@ -91,10 +93,15 @@ scripts/judge.py                interactive relevance judgement of the pool (mak
 scripts/merge_judgements.py     merges the raters' judgements into the qrels (make qrels)
 scripts/agreement.py            agreement among the raters (make agreement)
 scripts/evaluate.py             P@50, AP, MAP and precision-recall curves (make evaluate)
-scripts/get_embeddings.py       vectors of the listings for setup 3 (make embed)
-scripts/aspect_boost.py         aspect signals applied to a run (P4)
-scripts/hybrid.py               hybrid runs by RRF: setup 4 and P4 (make hybrid)
-evaluation/pool_m3.csv          incremental pool of M3: new listings of setup 3, setup 4 and P4 (make pool-m3)
+scripts/get_embeddings.py       vectors of the listings, e5 and MiniLM (make embed)
+scripts/aspect_signals.py       aspect signals of P4 from the reviews (make signals)
+scripts/query_aspects.py        aspects that a query asks for (P4)
+scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make m3-runs)
+scripts/hybrid.py               hybrid runs by RRF: setup 4, P4 and the ablation of k (make hybrid)
+scripts/knn_recall.py           HNSW search against the exact one, on the development queries
+scripts/embedding_quality.py    angle between the query and the relevant and non-relevant listings
+scripts/queries/dev/            development queries: only for settings that do not depend on relevance
+evaluation/pool_m3.csv          incremental pool of M3: new listings of every new system and variant (make pool-m3)
 app/                            search interface: Flask server and static page (make app)
 configs/                        one file per Solr setup (schema, analyzers, qf/pf) and the generated
                                 Solr schema of each (schema_setupN.json)
@@ -159,8 +166,8 @@ The documents are indexed in three comparable setups, each defined by one versio
 | | `configs/setup1.json` | `configs/setup2.json` | `configs/setup3.json` |
 |---|---|---|---|
 | Core | `airbnb_s1` | `airbnb_s2` | `airbnb_s3` |
-| Documents | listings only | listings with nested reviews and POIs (block join) | listings with a dense vector and nested POIs (for the filters) |
-| Analysis | one simple analyzer | English for the description and the (translated) reviews, Portuguese for Wikipedia (no synonyms: left for M3) | `all-MiniLM-L6-v2` (384 dimensions) on name, description and amenities, cut at 256 word pieces |
+| Documents | listings only | listings with nested reviews and POIs (block join); also the e5 vector and the aspect signals of each listing, used only by the M3 variants | listings with two dense vectors and nested POIs (for the filters) |
+| Analysis | one simple analyzer | English for the description and the (translated) reviews, Portuguese for Wikipedia (no synonyms: left for M3) | `intfloat/multilingual-e5-small` (384 dimensions) on name, amenities and description (512 word pieces); `all-MiniLM-L6-v2` in `vector_minilm` for the ablation |
 | Ranking | edismax on name, description, host_about | the same, plus review and POI evidence | `{!knn f=vector topK=1000}` by cosine (HNSW), filters applied before the search; `efSearchScaleFactor=4` gives the same top 1000 as an exact search in IN1–IN4 (the default missed up to 13%), in the same time |
 
 ```

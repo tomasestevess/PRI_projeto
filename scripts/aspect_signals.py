@@ -3,13 +3,18 @@
 Only the reviews that setup 2 indexes are read: those in English and the translated ones. For each aspect:
   praise, complaint = reviews that praise it and reviews that complain about it (a review can do both)
   smoothed          = (count + m * mean) / (reviews + m), so a listing with few reviews stays close to the mean
-  signal            = percentile of smoothed praise - smoothed complaint among the listings with reviews, from 0 to
-                      1, so every aspect has the same scale; 0 for a listing without reviews
+  aspect_<a>        = smoothed praise - smoothed complaint, the signal of P4: from -1 (every review complains) to 1
+                      (every review praises), 0 for a listing without reviews (no evidence)
+and two variants of it for the ablation study, also 0 without reviews:
+  aspect_<a>_praise = smoothed praise only (without the complaints)
+  aspect_<a>_raw    = praise share - complaint share, without smoothing
 `mean` is the mean share of the listings with at least `prior_min_reviews` reviews, and m comes from how much their
 shares vary beyond what chance explains (beta-binomial prior, method of moments). Neither uses the judgements.
 
-Usage: python scripts/aspect_signals.py [--sample N] [--every K]
-Writes data/processed/aspects.csv (one row per listing) and evaluation/aspects_prior.csv (mean and m of each count).
+Usage: python scripts/aspect_signals.py [--sample N] [--every K] [--counts data/processed/aspects.csv]
+Writes data/processed/aspects.csv (the counts and signals of each listing) and evaluation/aspects_prior.csv (mean
+and m of each count). --counts recomputes the signals from the counts of a file written before, without reading the
+reviews again.
 --sample N also writes N random reviews of each count to evaluation/aspects_sample.csv, with an empty `correct`
 column, to measure by hand the precision of the words. --every K reads one review in K and writes only the sample,
 to try the words quickly.
@@ -79,10 +84,15 @@ def main():
     ap.add_argument("--config", default="configs/aspects.json")
     ap.add_argument("--sample", type=int, default=0, metavar="N")
     ap.add_argument("--every", type=int, default=1, metavar="K")
+    ap.add_argument("--counts", help="aspects.csv written before: reuse its counts instead of reading the reviews")
     args = ap.parse_args()
     config = json.loads((ROOT / args.config).read_text(encoding="utf-8"))
     rules = {f"{name}_{side}": Rule(spec[side], spec.get("requires")) for name, spec in config["aspects"].items()
              for side in ("praise", "complaint") if spec[side]}
+
+    if args.counts:
+        df = pd.read_csv(ROOT / args.counts, index_col="id")[["reviews", *rules]]
+        return write_signals(df, rules, config)
 
     ids = pd.read_csv(DATA / "listings_clean.csv", usecols=["id"])["id"]
     counts = {i: [0] * (1 + len(rules)) for i in ids}
@@ -111,6 +121,10 @@ def main():
         return
 
     df = pd.DataFrame.from_dict(counts, orient="index", columns=["reviews", *rules]).rename_axis("id")
+    write_signals(df, rules, config)
+
+
+def write_signals(df, rules, config):
     enough = df[df["reviews"] >= config["prior_min_reviews"]]
     priors, smoothed = [], {}
     for name in rules:
@@ -118,11 +132,14 @@ def main():
         smoothed[name] = smooth(df[name], df["reviews"], mean, m)
         priors.append({"count": name, "reviews": df[name].sum(), "share": df[name].sum() / df["reviews"].sum(),
                        "mean": mean, "m": m, "listings_with_none": (df[name] == 0).sum()})
+    has_reviews = df["reviews"] > 0  # without reviews there is no evidence: signal 0, so no boost
+    share = {name: df[name] / df["reviews"].where(has_reviews) for name in rules}
     for name, spec in config["aspects"].items():
-        net = smoothed[f"{name}_praise"] - smoothed.get(f"{name}_complaint", 0)
-        net = net.where(df["reviews"] > 0)  # without reviews there is no evidence, so no boost
-        df[f"{name}_net"] = net
-        df[spec["field"]] = ((net.rank() - 1) / (net.count() - 1)).fillna(0)
+        praise, complaint = f"{name}_praise", f"{name}_complaint"
+        field = spec["field"]
+        df[field] = (smoothed[praise] - smoothed.get(complaint, 0)).where(has_reviews, 0)
+        df[f"{field}_praise"] = smoothed[praise].where(has_reviews, 0)
+        df[f"{field}_raw"] = (share[praise] - share.get(complaint, 0)).where(has_reviews, 0)
     df.round(6).to_csv(DATA / "aspects.csv")
     pd.DataFrame(priors).round(4).to_csv(ROOT / "evaluation" / "aspects_prior.csv", index=False)
     print(f"{df['reviews'].sum()} reviews, {len(df)} listings, {(df['reviews'] == 0).sum()} without reviews, "

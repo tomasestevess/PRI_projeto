@@ -35,7 +35,7 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate embed hybrid pool-m3 app adhoc
+.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate embed signals m3-runs hybrid pool-m3 app adhoc
 # Downloads raw data to data/raw/. Files that already exist are skipped, so reruns resume.
 collect: $(FILES)
 
@@ -101,14 +101,23 @@ schema: solr-up
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup2.json --schema-only
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --schema-only
 
-# Vectors of the listings for setup 3 (scripts/get_embeddings.py, all-MiniLM-L6-v2 as in tutorial 7)
-embed: data/processed/listing_vectors.npz
+# Vectors of the listings (scripts/get_embeddings.py): multilingual e5 for setup 3 and the hybrids (also indexed in
+# setup 2), and all-MiniLM-L6-v2 (tutorial 7) for the ablation of the model. About an hour on the CPU
+# (both files in one run; the e5 one stands for the two)
+VECTORS := data/processed/listing_vectors_e5.npz
+embed: $(VECTORS)
 
-data/processed/listing_vectors.npz: data/processed/documents.jsonl configs/setup3.json
+$(VECTORS): data/processed/documents.jsonl configs/setup3.json
 	$(PYTHON) -u scripts/get_embeddings.py --setup configs/setup3.json
 
+# Aspect signals of P4 from the reviews (scripts/aspect_signals.py, words in configs/aspects.json), indexed in setup 2
+signals: data/processed/aspects.csv
+
+data/processed/aspects.csv: data/processed/reviews_clean.csv configs/aspects.json
+	$(PYTHON) -u scripts/aspect_signals.py
+
 # Defines the schema of every setup (configs/, also written to configs/schema_setupN.json) and reindexes everything in each one
-index: solr-up data/processed/documents.jsonl data/processed/listing_vectors.npz
+index: solr-up data/processed/documents.jsonl $(VECTORS) data/processed/aspects.csv
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup1.json --reset $(ARGS)
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup2.json --reset $(ARGS)
 	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --reset $(ARGS)
@@ -141,10 +150,11 @@ tie-ablation: check-queries solr-up
 pool: run-queries tie-ablation
 	$(PYTHON) scripts/make_pool.py --extra-runs "runs/tie/*.run"
 
-# Incremental pool for M3: the top 50 of setup 3, setup 4, P4 and setup 2 + aspects that is not in evaluation/pool.csv yet
-# (judge it with make judge RATER=<letter> ARGS="--pool evaluation/pool_m3.csv --independent")
+# Incremental pool for M3: the top 50 of every new system and variant (make m3-runs, make hybrid) that is not in
+# evaluation/pool.csv yet (judge it with make judge RATER=<letter> ARGS="--pool evaluation/pool_m3.csv --independent")
 pool-m3: hybrid
-	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --runs runs/setup3.run runs/setup4.run runs/p4.run runs/aspects/setup2_aspects.run \
+	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json \
+		--runs runs/setup3.run runs/setup2_aspects.run runs/setup4.run runs/p4.run $$(ls runs/m3/*.run | grep -v _check) \
 		--tfidf-n 0 --exclude evaluation/pool.csv --out evaluation/pool_m3.csv
 
 # Interactive judgement of the pool: make judge RATER=A [ARGS="--qids IN1"]. One decision per listing, any rater can
@@ -168,12 +178,21 @@ agreement:
 evaluate:
 	$(PYTHON) scripts/evaluate.py
 
-# Hybrid runs by RRF (k = 60) from the runs of make run-queries: setup 4 = setup 2 + setup 3, and P4 = setup 2
-# with the aspect signals (scripts/aspect_boost.py) + setup 3
-hybrid:
+# Runs of the M3 variants computed in Solr (scripts/m3_runs.py): setup 2 + aspect signals (lexical part of P4) and
+# its ablations, setup 3 with MiniLM, re-ranking of the setup 2 top 100 by cosine and min-max score fusion; also
+# confirms that setup 2 is unchanged after the reindex and writes evaluation/latency.csv
+m3-runs: solr-up
+	$(PYTHON) scripts/m3_runs.py
+
+# Hybrid runs by RRF (k = 60, depth 100) of the runs of make run-queries and make m3-runs: setup 4 = setup 2 +
+# setup 3, and P4 = setup 2 with the aspect signals + setup 3; plus the ablation of k and of the depth (runs/m3/)
+hybrid: m3-runs
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --out runs/setup4.run --name setup4
-	$(PYTHON) scripts/aspect_boost.py --run runs/setup2.run --out runs/aspects/setup2_aspects.run
-	$(PYTHON) scripts/hybrid.py --runs runs/aspects/setup2_aspects.run runs/setup3.run --out runs/p4.run --name p4
+	$(PYTHON) scripts/hybrid.py --runs runs/setup2_aspects.run runs/setup3.run --out runs/p4.run --name p4
+	for k in 10 100; do \
+		$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --k $$k --out runs/m3/setup4_k$$k.run --name setup4_k$$k || exit 1; \
+	done
+	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --depth 1000 --out runs/m3/setup4_depth1000.run --name setup4_depth1000
 
 # Search interface at http://127.0.0.1:5000 (Ctrl+C stops it, Solr keeps running). Needs make index and data/processed/
 app: solr-up
