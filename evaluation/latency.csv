@@ -31,3 +31,15 @@ setup2_minmax,IN1,0.323
 setup2_minmax,IN2,0.23
 setup2_minmax,IN3,0.282
 setup2_minmax,IN4,0.252
+setup2_aspect_word,IN1,0.127
+setup2_aspect_word,IN2,0.134
+setup2_aspect_word,IN3,0.113
+setup2_aspect_word,IN4,0.114
+setup2_rating,IN1,0.098
+setup2_rating,IN2,0.128
+setup2_rating,IN3,0.115
+setup2_rating,IN4,0.1
+setup2_reviews15,IN1,0.119
+setup2_reviews15,IN2,0.135
+setup2_reviews15,IN3,0.127
+setup2_reviews15,IN4,0.133

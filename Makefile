@@ -200,6 +200,8 @@ hybrid: m3-runs
 #   evaluation/m3_cut200/   the same on the first 200 listings of each run (the RRF runs have at most 200), to check
 #                           that the comparison does not depend on the length of the runs
 #   evaluation/m3_p4/       ablation of P4: its lexical part (setup2_aspects) and the variants of the signal
+#   evaluation/m3_p4_alt/   P4 against simpler alternatives: the aspect words alone in the reviews, the Airbnb rating
+#                           of the aspect instead of the signal, and weight 1.5 on the reviews
 #   evaluation/m3_fusion/   ablation of the semantic part: MiniLM, re-ranking and min-max fusion instead of RRF
 #   evaluation/m3_rrf/      ablation of the RRF k and depth (k = 60 and depth 100 were fixed before any run)
 M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run
@@ -208,6 +210,8 @@ evaluate-m3:
 	$(PYTHON) scripts/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --cut 200 --out evaluation/m3_cut200
 	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspects_praise.run \
 		runs/m3/setup2_aspects_raw.run runs/hybrid.run runs/p4_aspects.run --baseline setup2 --latex --out evaluation/m3_p4
+	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspect_word.run \
+		runs/m3/setup2_rating.run runs/m3/setup2_reviews15.run --baseline setup2 --latex --out evaluation/m3_p4_alt
 	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/dense.run runs/m3/dense_minilm.run runs/hybrid.run \
 		runs/m3/setup2_rerank.run runs/m3/setup2_minmax.run --baseline setup2 --latex --out evaluation/m3_fusion
 	$(PYTHON) scripts/evaluate.py --runs runs/hybrid.run runs/m3/hybrid_k10.run runs/m3/hybrid_k100.run \

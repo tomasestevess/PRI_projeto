@@ -27,6 +27,7 @@ from get_embeddings import query_vector
 
 ROOT = Path(__file__).resolve().parent.parent
 # Categorical slots 1 and 2 of the reference palette (blue, orange): a validated pair
+SHORT = {"multilingual-e5-small": "e5", "all-MiniLM-L6-v2": "MiniLM"}
 COLORS = {"relevant": "#257de0", "not relevant": "#f47230"}
 
 
@@ -63,7 +64,7 @@ def plot(rows, models, qids, out):
     import matplotlib.pyplot as plt
     import numpy as np
 
-    fig, axes = plt.subplots(len(models), len(qids), figsize=(2.6 * len(qids), 2.8 * len(models)), sharey=True,
+    fig, axes = plt.subplots(len(models), len(qids), figsize=(4.5, 1.6 * len(models) + 0.3), sharey=True,
                              squeeze=False)
     rng = np.random.default_rng(53)
     for i, model in enumerate(models):
@@ -74,22 +75,22 @@ def plot(rows, models, qids, out):
                 if not values:
                     continue
                 ax.boxplot([values], positions=[x], widths=0.5, showfliers=False,
-                           medianprops={"color": "#333333", "linewidth": 2}, boxprops={"color": "#999999"},
-                           whiskerprops={"color": "#999999"}, capprops={"color": "#999999"})
-                ax.scatter(x + rng.uniform(-0.18, 0.18, len(values)), values, s=10, color=COLORS[label],
+                           medianprops={"color": "#333333", "linewidth": 1.2}, boxprops={"color": "#999999", "linewidth": 0.6},
+                           whiskerprops={"color": "#999999", "linewidth": 0.6}, capprops={"color": "#999999", "linewidth": 0.6})
+                ax.scatter(x + rng.uniform(-0.18, 0.18, len(values)), values, s=3, color=COLORS[label],
                            alpha=0.6, linewidths=0, label=label if (i, j) == (0, 0) else None)
-            ax.set_xticks([0, 1], ["relevant", "not\nrelevant"], fontsize=8)
-            ax.tick_params(axis="y", labelsize=8)
-            ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+            ax.set_xticks([0, 1], ["rel.", "not rel."], fontsize=6)
+            ax.tick_params(axis="both", labelsize=6, length=2, pad=1)
+            ax.grid(axis="y", color="#e5e5e5", linewidth=0.5)
             ax.set_axisbelow(True)
             for side in ("top", "right"):
                 ax.spines[side].set_visible(False)
             if i == 0:
-                ax.set_title(qid, fontsize=10)
+                ax.set_title(qid, fontsize=7, pad=3)
             if j == 0:
-                ax.set_ylabel(f"{model}\nangle to the query (degrees)", fontsize=8)
-    fig.legend(loc="upper center", ncol=2, frameon=False, fontsize=8, markerscale=1.6)
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+                ax.set_ylabel(f"{SHORT.get(model, model)}\nangle (degrees)", fontsize=6)
+    # The tick labels name the two groups, so no legend is needed
+    fig.tight_layout(pad=0.3, w_pad=0.4, h_pad=0.6)
     for ext in ("png", "pdf"):
         fig.savefig(out.with_suffix(f".{ext}"), dpi=200)
 
