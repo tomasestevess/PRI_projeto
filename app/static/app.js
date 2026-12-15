@@ -149,7 +149,8 @@ function drawCard(data) {
       : data.description.length ? el("p", {className: "quote"}, marked(data.description), " ",
                                      el("span", {className: "source"}, "Descrição")) : null,
     data.poi ? el("p", {className: "near"}, el("b", {}, data.poi.name), ` (${poiType(data.poi)}) a ${data.poi.distance} m`)
-      : null);
+      : null,
+    data.signals.length ? signalLine(data.signals) : null);
   const element = el("li", {className: "card"}, photo, body);
   element.addEventListener("mouseenter", () => highlight(data.id, true));
   element.addEventListener("mouseleave", () => highlight(data.id, false));
@@ -158,6 +159,16 @@ function drawCard(data) {
     if (selected === data.id) close(); else select(data.id, data.rank);
   });
   return element;
+}
+
+// Aspect signal of the listing for each aspect that the query asks for: share of reviews that praise it minus share
+// that complain, smoothed, from -1 to 1 (0 without reviews)
+const signed = value => (value > 0 ? "+" : value < 0 ? "−" : "") +
+  Math.abs(value).toLocaleString("pt-PT", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function signalLine(signals) {
+  return el("p", {className: "signal", title: "Reviews que elogiam o aspeto menos as que se queixam, suavizado; de −1 a 1"},
+            signals.map(({aspect, value}, i) => [i ? " · " : "", `Reviews sobre ${aspect}: `,
+              el("b", {className: value > 0 ? "up" : value < 0 ? "down" : ""}, signed(value))]));
 }
 
 // Change of each card against the baseline: the same query and filters in both systems
@@ -296,13 +307,45 @@ function drawDetails(listing, pois, signal) {
                  el("li", {}, el("span", {}, p.name), el("span", {}, `${p.distance} m`)))));
   }
   if (!pois.length) box.append(el("p", {}, "Não há locais registados a menos de 500 m."));
-  box.append(el("p", {}, airbnbLink(listing)));
+  box.append(similarListings(listing, signal), el("p", {}, airbnbLink(listing)));
   return box;
+}
+
+// The nearest listings of the same city by the vector of the description (setup 3), asked after the details open
+function similarListings(listing, signal) {
+  const list = el("ul", {className: "similar"}, el("li", {className: "wait"}, "A procurar…"));
+  api(`listing/${encodeURIComponent(listing.id)}/similar`, "", signal).then(answer => {
+    list.replaceChildren(...answer.similar.map(s => el("li", {},
+      s.url ? el("a", {href: s.url, target: "_blank", rel: "noopener noreferrer"}, s.name || "Sem título")
+            : el("span", {}, s.name || "Sem título"),
+      el("span", {}, [s.area, euros(s.price)].filter(Boolean).join(" · ")),
+      el("span", {className: "score", title: "Cosseno entre os vetores das descrições"},
+         `${Math.round(s.similarity * 100)}%`))));
+    if (!answer.similar.length) list.replaceChildren(el("li", {}, "Nenhum."));
+  }).catch(error => {
+    if (error.name !== "AbortError") list.replaceChildren(el("li", {className: "wait"}, error.message));
+  });
+  return el("div", {}, el("h3", {title: "Pesquisa semântica a partir do vetor deste alojamento (nome, amenities e "
+                                         + "descrição), sem usar a pesquisa"}, "Alojamentos semelhantes"), list);
 }
 
 // --- Search ---
 
-const systemName = (id, short) => id.replace(/^setup/, "setup ") + (!short && id === options.baseline ? " (M2)" : "");
+// The label of a system; short leaves out the part in brackets ("setup 2 (M2)" -> "setup 2")
+const systemName = (id, short) => {
+  const label = options.systems.find(s => s.id === id)?.label || id;
+  return short ? label.replace(/ \(.*\)$/, "") : label;
+};
+
+// Which aspect the query asks for and what the chosen system does with it
+function aspectNote(answer, system) {
+  if (!answer.aspects.length) {
+    return answer.boosts ? ` A pesquisa não pede nenhum aspeto, por isso o ${systemName(system, true)} não usa os sinais.` : "";
+  }
+  const names = answer.aspects.join(" e ");
+  return answer.boosts ? ` Aspeto pedido: ${names}; o score sobe até 50% com o sinal das reviews.`
+    : ` Aspeto pedido: ${names} (este sistema não usa o sinal; o P4 usa).`;
+}
 
 function showStatus(text, error = false) {
   $("status").textContent = text;
@@ -352,8 +395,9 @@ async function search({keepView = false} = {}) {
     $("notice").hidden = !answer.near_ignored;
     $("notice").textContent = `O ${systemName(params.get("system"), true)} não tem os locais à volta, por isso ignora o `
       + `filtro “Perto de”. O ${systemName(options.baseline, true)}, com que é comparado, aplica-o.`;
+    const system = params.get("system") || options.baseline;
     showStatus(answer.found ? `${plural(answer.found, "resultado", "resultados")} em `
-      + `${answer.seconds.toLocaleString("pt-PT")} s com o ${systemName(params.get("system"))}`
+      + `${answer.seconds.toLocaleString("pt-PT")} s com o ${systemName(system)}.` + aspectNote(answer, system)
       : "Sem resultados. Tira um filtro ou usa outras palavras.");
     drawLegend();
     if (cards.size && !keepView) {

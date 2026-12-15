@@ -69,9 +69,10 @@ def highlight(text, words):
 
 
 def criteria(path):
-    """qid -> the text of its section in docs/relevance-criteria.md."""
+    """qid -> the text of its section in docs/relevance-criteria.md (## IN1: ...) or docs/test-relevance-criteria.md
+    (## T01: ...)."""
     text = Path(path).read_text(encoding="utf-8")
-    parts = re.split(r"^## (IN\d+):", text, flags=re.M)
+    parts = re.split(r"^## ([A-Z]+\d+):", text, flags=re.M)
     return {parts[i]: parts[i + 1].strip().replace("**", "") for i in range(1, len(parts) - 1, 2)}
 
 

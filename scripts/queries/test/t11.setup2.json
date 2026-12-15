@@ -1,0 +1,10 @@
+{
+  "description": "Test query T11 (asks for no aspect (checks that P4 does not hurt)). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "pet friendly apartment in Lisbon",
+  "filter": [
+    "doc_type:listing",
+    "city:lisboa"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

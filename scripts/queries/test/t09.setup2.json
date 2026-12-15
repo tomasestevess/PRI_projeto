@@ -1,0 +1,9 @@
+{
+  "description": "Test query T09 (asks for no aspect (checks that P4 does not hurt)). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "studio near São Bento station",
+  "filter": [
+    "doc_type:listing"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

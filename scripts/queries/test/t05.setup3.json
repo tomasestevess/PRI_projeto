@@ -1,0 +1,10 @@
+{
+  "description": "Test query T05 (asks for the aspect 'parking'). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "place with easy parking in Lisbon",
+  "filter": [
+    "doc_type:listing",
+    "city:lisboa"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

@@ -54,6 +54,10 @@ make            # collect, process and analyze
 
 **make evaluate**: evaluates `runs/setup1.run` and `runs/setup2.run` against `evaluation/qrels.txt` with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation: P@50, AP and MAP, the 11-point interpolated precision-recall curve and its area (AUC). Writes `evaluation/metrics.csv` and the curves in `evaluation/figures/` (one per need and the mean, both setups in each, PNG and PDF).
 
+**make evaluate-m3**: the same metrics for the M3 systems on IN1–IN4 (after `make hybrid` and `make qrels` with `evaluation/pool_m3.csv` judged), every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the systems of the report in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), the ablation of the variants in `evaluation/m3_ablation/` and of the RRF k and depth in `evaluation/m3_rrf/`. `scripts/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
+
+**Test queries**: 11 queries that are not INs (`scripts/queries/test/`, `docs/topics/test_topics.trec`, criteria in `docs/test-relevance-criteria.md`), only to see whether the M3 gains generalise; never used to choose a setting. `make test-runs` writes `runs/test/`, `make pool-test` the top 10 of each system in `evaluation/test/pool.csv` (judge it with `make judge RATER=A ARGS="--pool evaluation/test/pool.csv --criteria docs/test-relevance-criteria.md --queries scripts/queries/test --out evaluation/test/judgements_A.csv --independent"`), then `make qrels-test`, `make agreement-test` and `make evaluate-test` (P@10 in `evaluation/test/`).
+
 **make app**: starts Solr if needed and the search interface at http://127.0.0.1:5000 (see [Search interface](#search-interface)). Run `make index` first; another port: `make app ARGS="--port 5001"`.
 
 To run the complete exploratory analysis and regenerate the CSV tables and PDF figures:
@@ -98,6 +102,7 @@ scripts/aspect_signals.py       aspect signals of P4 from the reviews (make sign
 scripts/query_aspects.py        aspects that a query asks for (P4)
 scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make m3-runs)
 scripts/hybrid.py               hybrid runs by RRF: setup 4, P4 and the ablation of k (make hybrid)
+scripts/queries/test/           test queries of M3 (not INs; make test-runs, make evaluate-test)
 scripts/knn_recall.py           HNSW search against the exact one, on the development queries
 scripts/embedding_quality.py    angle between the query and the relevant and non-relevant listings
 scripts/queries/dev/            development queries: only for settings that do not depend on relevance

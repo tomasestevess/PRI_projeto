@@ -1,0 +1,10 @@
+{
+  "description": "Test query T04 (asks for the aspect 'view'). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "apartment with a river view in Porto",
+  "filter": [
+    "doc_type:listing",
+    "city:porto"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

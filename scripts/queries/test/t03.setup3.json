@@ -1,0 +1,9 @@
+{
+  "description": "Test query T03 (asks for the aspect 'checkin'). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "smooth check-in for an early morning flight",
+  "filter": [
+    "doc_type:listing"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

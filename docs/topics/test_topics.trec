@@ -1,0 +1,76 @@
+<top>
+<num> Number: T01
+<title> peaceful flat in Lisbon to work remotely
+<desc> Description: A traveller who works remotely wants a calm place in the Lisbon area where they can work during the day.
+<narr> Narrative: Relevant: the listing is in the Lisbon area and the description or the reviews say it is quiet or calm. Not relevant: the reviews mainly complain about noise, or nothing says it is quiet.
+</top>
+
+<top>
+<num> Number: T02
+<title> apartment for a family with small children in Porto
+<desc> Description: A family with small children wants an apartment in the Porto area that suits them.
+<narr> Narrative: Relevant: the listing is in the Porto area, it sleeps at least three, and the description or the reviews mention families, children or things for babies (crib, high chair). Not relevant: it sleeps fewer than three, or nothing mentions families or children.
+</top>
+
+<top>
+<num> Number: T03
+<title> smooth check-in for an early morning flight
+<desc> Description: A traveller with an early flight wants a check-in and check-out that do not depend on the host being there.
+<narr> Narrative: Relevant: the reviews say check-in was easy or smooth, or the listing has self check-in (lockbox, keypad, smart lock). Not relevant: the reviews report problems with keys, codes or waiting for the host.
+</top>
+
+<top>
+<num> Number: T04
+<title> apartment with a river view in Porto
+<desc> Description: A traveller wants to see the Douro from the apartment.
+<narr> Narrative: Relevant: the listing is in the Porto area and the description or the reviews say there is a view of the river (the Douro, or the Ribeira from Gaia). Not relevant: a view of something else only, or a river that can only be seen from the street.
+</top>
+
+<top>
+<num> Number: T05
+<title> place with easy parking in Lisbon
+<desc> Description: A traveller with a car wants a place in the Lisbon area where parking is easy.
+<narr> Narrative: Relevant: the listing is in the Lisbon area and has parking (amenity, garage, private space) or the reviews say parking nearby was easy. Not relevant: the reviews say parking was hard or expensive, or nothing mentions parking.
+</top>
+
+<top>
+<num> Number: T06
+<title> spacious apartment for a group of friends
+<desc> Description: A group of friends wants a large apartment where everyone has room.
+<narr> Narrative: Relevant: it sleeps at least four and the description or the reviews say it is spacious or large. Not relevant: it sleeps fewer than four, or the reviews say it is small or cramped.
+</top>
+
+<top>
+<num> Number: T07
+<title> clean and modern apartment in Porto
+<desc> Description: A traveller wants a clean, recently renovated or modern apartment in the Porto area.
+<narr> Narrative: Relevant: the listing is in the Porto area, the reviews say it is clean, and the description or the reviews say it is modern, new or renovated. Not relevant: the reviews complain about cleanliness, or it is described as old or dated.
+</top>
+
+<top>
+<num> Number: T08
+<title> apartamento com varanda perto do metro em Lisboa
+<desc> Description: A traveller wants an apartment in the Lisbon area with a balcony or terrace and a metro or train station nearby.
+<narr> Narrative: Relevant: the listing is in the Lisbon area, the description, the amenities or the reviews mention a balcony or terrace, and a metro or train station is within 500 m. Not relevant: no balcony or terrace, or no station within 500 m.
+</top>
+
+<top>
+<num> Number: T09
+<title> studio near São Bento station
+<desc> Description: A traveller wants a studio close to the São Bento station in Porto.
+<narr> Narrative: Relevant: the listing is a studio (or a one-room flat) and the São Bento station in Porto is within 500 m. Not relevant: not a studio, or farther than 500 m from the station.
+</top>
+
+<top>
+<num> Number: T10
+<title> romantic stay for a couple in Sintra
+<desc> Description: A couple wants a romantic place to stay in Sintra.
+<narr> Narrative: Relevant: the listing is in the municipality of Sintra, sleeps two, and the description or the reviews say it suits a couple or is romantic (view, garden, fireplace, charm). Not relevant: outside Sintra, or clearly meant for groups only.
+</top>
+
+<top>
+<num> Number: T11
+<title> pet friendly apartment in Lisbon
+<desc> Description: A traveller with a dog or a cat wants a place in the Lisbon area that accepts pets.
+<narr> Narrative: Relevant: the listing is in the Lisbon area and the amenities, the description or the reviews say pets are allowed. Not relevant: pets are not allowed, or nothing says they are.
+</top>

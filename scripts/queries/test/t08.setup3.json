@@ -1,0 +1,10 @@
+{
+  "description": "Test query T08 (asks for the aspect 'terrace'). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "apartamento com varanda perto do metro em Lisboa",
+  "filter": [
+    "doc_type:listing",
+    "city:lisboa"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

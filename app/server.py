@@ -1,14 +1,22 @@
 """Search interface: a small Flask server between the browser and Solr, and one static page (app/static/).
 
-It runs the same systems as the report: every configs/setup*.json is offered, through run() of scripts/solr_query.py,
-with the same query text and filters as scripts/queries/. The browser does not talk to Solr directly (CORS), and the
-systems that need Python (embeddings, rank fusion) can be added to search() without changing the page.
+It runs the same systems as the report: every configs/setup*.json, through run() of scripts/solr_query.py, with the
+same query text and filters as scripts/queries/, and the M3 systems built on them as in the runs:
+  setup2_aspects  setup 2 with the aspect boost of P4 (aspects_variant of scripts/m3_runs.py)
+  setup4          RRF of setup 2 and setup 3, p4: RRF of setup2_aspects and setup 3 (rrf of scripts/hybrid.py, the
+                  same k = 60 and depth 100), with the fields and the evidence of each listing read from setup 2
+The browser does not talk to Solr directly (CORS).
+
+When the query asks for an aspect (scripts/query_aspects.py), the page says which one and shows the aspect signal of
+each listing, in every system whose index has it (setup 2 and the systems built on it). Each open listing also gets
+its most similar listings in the same city, by the e5 vector of setup 3 (a knn search from its own vector).
 
 Solr has the distance of each POI but not its coordinates, so they are read from data/processed/pois_clean.csv.
 
 Usage: python app/server.py [--port 5000] [--solr http://127.0.0.1:8983/solr]      (or make app)
 """
 import argparse
+import copy
 import json
 import math
 import re
@@ -24,6 +32,9 @@ from nltk.stem import PorterStemmer
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+from hybrid import rrf  # noqa: E402
+from m3_runs import aspects_variant  # noqa: E402
+from query_aspects import detect, load_aspects  # noqa: E402
 from solr_query import GENERIC, content_words, run, vector_params  # noqa: E402
 
 SOLR = "http://127.0.0.1:8983/solr"
@@ -34,6 +45,33 @@ REVIEWS = 20         # reviews added by each "Mostrar mais" of an open listing
 
 SYSTEMS = {c["setup"]: c for c in (json.loads(p.read_text(encoding="utf-8"))
                                    for p in sorted((ROOT / "configs").glob("setup*.json")))}
+RRF_K, RRF_DEPTH = 60, 100  # as scripts/hybrid.py (fixed before any run)
+EVIDENCE = "setup2"         # the fused systems read the fields, reviews and POIs of each listing from here
+SIMILAR = 5                 # similar listings shown for an open listing
+
+
+def derived(base, name, description, **extra):
+    """An M3 system: the config of `base` (core, schema, child queries) with what makes it different."""
+    return {**copy.deepcopy(SYSTEMS[base]), "setup": name, "description": description, **extra}
+
+
+SYSTEMS["setup2_aspects"] = derived(
+    "setup2", "setup2_aspects", "Setup 2 com os sinais por aspeto do P4: se a pesquisa pede um aspeto (sossego, "
+    "família, check-in, vista, varanda, estacionamento, espaço, limpeza), o score sobe até 50% com o sinal das reviews.",
+    aspects=True)
+SYSTEMS["setup4"] = derived(
+    "setup2", "setup4", "Híbrido: setup 2 (lexical) e setup 3 (semântico) juntos por RRF (k = 60, top 100 de cada).",
+    fusion=["setup2", "setup3"])
+SYSTEMS["p4"] = derived(
+    "setup2", "p4", "P4: o híbrido com os sinais por aspeto, RRF do setup 2 + aspetos e do setup 3.",
+    fusion=["setup2_aspects", "setup3"])
+LABELS = {"setup1": "setup 1", "setup2": "setup 2 (M2)", "setup3": "setup 3 (semântico)",
+          "setup2_aspects": "setup 2 + aspetos", "setup4": "setup 4 (híbrido)", "p4": "P4 (híbrido + aspetos)"}
+ASPECTS = load_aspects()
+ASPECT_BOOST = aspects_variant("")
+ASPECT_NAMES = {"quiet": "sossego", "family": "família", "checkin": "check-in", "view": "vista",
+                "terrace": "varanda ou terraço", "parking": "estacionamento", "spacious": "espaço",
+                "clean": "limpeza"}
 
 # "Near" filter: label, category and types of the POI. The first two are the filters of IN1 and IN2.
 # The index only keeps the 5 nearest POIs of each category within 500 m, so a type can be hidden by others of its
@@ -118,9 +156,40 @@ def read_form():
     return system, text, filters, near_q
 
 
-def search(system, text, filters, near_q, fields, limit, children=0, params=None):
-    """Runs a query on a system and returns the Solr response. New systems (e.g. rank fusion) plug in here."""
+def boosts(system):
+    """Whether a system uses the aspect signals (itself or in one of its parts)."""
     config = SYSTEMS[system]
+    return bool(config.get("aspects")) or any(boosts(part) for part in config.get("fusion", []))
+
+
+def has_signals(system):
+    return SYSTEMS[system]["core"] == SYSTEMS[EVIDENCE]["core"]
+
+
+def fused_search(config, text, filters, near_q, fields, limit, children, params):
+    """RRF of the top RRF_DEPTH of each part, as scripts/hybrid.py; the page of results is then read from EVIDENCE
+    (by id, in the fused order, with the fused score), which has the reviews and POIs of every listing."""
+    lists = [[d["id"] for d in search(part, text, filters, near_q, "id", RRF_DEPTH, params=params)["docs"]]
+             for part in config["fusion"]]
+    fused = rrf(lists, RRF_K, RRF_DEPTH)
+    page = fused[:limit]
+    if not page:
+        return {"numFound": 0, "docs": []}
+    found = search(EVIDENCE, text, filters, near_q, fields, len(page), children,
+                   params={**(params or {}), "q": "{!terms f=id v=$fused_ids}",
+                           "fused_ids": ",".join(docid for docid, _ in page)})
+    by_id = {d["id"]: d for d in found["docs"]}
+    return {"numFound": len(fused), "docs": [{**by_id[docid], "score": score} for docid, score in page
+                                             if docid in by_id]}
+
+
+def search(system, text, filters, near_q, fields, limit, children=0, params=None):
+    """Runs a query on a system and returns the Solr response ({"numFound", "docs"})."""
+    config = SYSTEMS[system]
+    if "fusion" in config:
+        return fused_search(config, text, filters, near_q, fields, limit, children, params)
+    if config.get("aspects"):  # the same query as the runs: q = {!boost b=1+w*signal v=<setup 2 q>}
+        config, _ = ASPECT_BOOST(copy.deepcopy(config), {"query": text})
     params = dict(params or {})
     if config["nested"]["pois"]:
         if near_q:
@@ -219,6 +288,12 @@ def review(r, doc, wanted, stemmed):
             "text": snippet(hide_host(r.get("comments_en", ""), doc), wanted, stemmed)}
 
 
+def card_fields(system, text):
+    """The fields of a card: with the signal of each aspect that the query asks for, if the index has them."""
+    found = detect(text, ASPECTS) if has_signals(system) else []
+    return CARD_FIELDS + "".join(f",{ASPECTS[a]['field']}" for a in found)
+
+
 def card(doc, rank, system, text):
     wanted, stemmed = query_words(system, text)
     lat, lon = map(float, doc["location"].split(","))
@@ -234,6 +309,8 @@ def card(doc, rank, system, text):
         "matching_reviews": reviews["numFound"],
         "reviews": [review(r, doc, wanted, stemmed) for r in reviews["docs"]],
         "poi": poi(evidence, doc["id"]) if evidence else None,
+        "signals": [{"aspect": ASPECT_NAMES.get(a, a), "value": round(doc[ASPECTS[a]["field"]], 2)}
+                    for a in detect(text, ASPECTS) if ASPECTS[a]["field"] in doc],
     }
 
 
@@ -247,7 +324,8 @@ def index():
 @app.get("/api/options")
 def options():
     return jsonify(
-        systems=[{"id": s, "description": c["description"], "pois": c["nested"]["pois"]} for s, c in SYSTEMS.items()],
+        systems=[{"id": s, "label": LABELS.get(s, s), "description": c["description"], "pois": c["nested"]["pois"]}
+                 for s, c in SYSTEMS.items()],
         baseline=BASELINE, cards=CARDS, depth=DEPTH, cities=CITIES, distances=DISTANCES, examples=EXAMPLES,
         near={k: v[0] for k, v in NEAR.items()})
 
@@ -257,10 +335,11 @@ def api_search():
     """The cards: the first results with the reviews and the POI that best match the query."""
     system, text, filters, near_q = read_form()
     start = time.perf_counter()
-    response = search(system, text, filters, near_q, CARD_FIELDS, CARDS, children=3)
+    response = search(system, text, filters, near_q, card_fields(system, text), CARDS, children=3)
     seconds = time.perf_counter() - start
     return jsonify(found=response["numFound"], seconds=round(seconds, 2),
                    near_ignored=bool(near_q) and not SYSTEMS[system]["nested"]["pois"],
+                   aspects=[ASPECT_NAMES.get(a, a) for a in detect(text, ASPECTS)], boosts=boosts(system),
                    results=[card(d, i, system, text) for i, d in enumerate(response["docs"], 1)])
 
 
@@ -284,8 +363,8 @@ def api_points():
 def api_listing(listing_id):
     """One result of a search (same parameters) with all its POIs, nearest first."""
     system, text, filters, near_q = read_form()
-    response = search(system, text, [*filters, "{!term f=id v=$listing_id}"], near_q, CARD_FIELDS, 1, children=3,
-                      params={"listing_id": listing_id})
+    response = search(system, text, [*filters, "{!term f=id v=$listing_id}"], near_q, card_fields(system, text), 1,
+                      children=3, params={"listing_id": listing_id})
     if not response["docs"]:
         abort(404, "Alojamento não encontrado nesta pesquisa.")
     pois = lookup(BASELINE, "doc_type:poi", ["{!term f=_nest_parent_ v=$listing_id}"],
@@ -312,6 +391,24 @@ def api_reviews(listing_id):
                      listing_id=listing_id)
     wanted, stemmed = query_words(system, text)
     return jsonify(found=reviews["numFound"], reviews=[review(r, found[0], wanted, stemmed) for r in reviews["docs"]])
+
+
+@app.get("/api/listing/<listing_id>/similar")
+def api_similar(listing_id):
+    """The SIMILAR listings of the same city nearest to this one by the e5 vector of setup 3 (name, amenities and
+    description): a knn search from the listing's own vector, the same for every system and query. The similarity
+    is the cosine (Lucene's score is (1 + cos) / 2)."""
+    found = lookup("setup3", "{!term f=id v=$listing_id}", [], "id,city,vector", 1, listing_id=listing_id)["docs"]
+    if not found or not found[0].get("vector"):
+        abort(404, "Este alojamento não tem vetor no setup 3 (corre make index).")
+    doc = found[0]
+    knn = "{!knn f=vector topK=%d}%s" % (SIMILAR + 1, json.dumps(doc["vector"]))
+    hits = lookup("setup3", knn, ["doc_type:listing", f"city:{doc['city']}"],
+                  "id,name,neighbourhood_cleansed,price,listing_url,score", SIMILAR + 1)["docs"]
+    return jsonify(similar=[{"id": h["id"], "name": h.get("name", ""), "area": h.get("neighbourhood_cleansed"),
+                             "price": h.get("price"), "url": h.get("listing_url"),
+                             "similarity": round(2 * h["score"] - 1, 2)}
+                            for h in hits if h["id"] != listing_id][:SIMILAR])
 
 
 @app.errorhandler(400)

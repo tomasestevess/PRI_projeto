@@ -1,0 +1,9 @@
+{
+  "description": "Test query T06 (asks for the aspect 'spacious'). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "spacious apartment for a group of friends",
+  "filter": [
+    "doc_type:listing"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

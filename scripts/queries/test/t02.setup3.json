@@ -1,0 +1,10 @@
+{
+  "description": "Test query T02 (asks for the aspect 'family'). Test only: never an IN, never used to choose a setting; filters only from what the text says (city, guests), the same in every system.",
+  "query": "apartment for a family with small children in Porto",
+  "filter": [
+    "doc_type:listing",
+    "city:porto"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

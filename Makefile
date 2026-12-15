@@ -35,7 +35,7 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate embed signals m3-runs hybrid pool-m3 app adhoc
+.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation pool judge qrels agreement evaluate embed signals m3-runs hybrid pool-m3 evaluate-m3 test-runs pool-test qrels-test agreement-test evaluate-test app adhoc
 # Downloads raw data to data/raw/. Files that already exist are skipped, so reruns resume.
 collect: $(FILES)
 
@@ -193,6 +193,57 @@ hybrid: m3-runs
 		$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --k $$k --out runs/m3/setup4_k$$k.run --name setup4_k$$k || exit 1; \
 	done
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/setup3.run --depth 1000 --out runs/m3/setup4_depth1000.run --name setup4_depth1000
+
+# Metrics of M3 on IN1-IN4 (after make qrels with the M3 pool judged), in three calls of at most 8 runs:
+# the systems of the report (evaluation/m3/), the ablation of the variants computed in Solr (evaluation/m3_ablation/)
+# and the ablation of k and of the depth of RRF (evaluation/m3_rrf/). Everything against setup 2; a difference of at
+# most 0.01 in AP is a tie. The RRF runs have at most 200 listings per need: evaluation/m3_cut200/ evaluates every
+# system on its first 200 only, to check that the comparison does not depend on the length of the runs
+M3_SYSTEMS := runs/setup2.run runs/setup3.run runs/setup4.run runs/setup2_aspects.run runs/p4.run
+evaluate-m3:
+	$(PYTHON) scripts/evaluate.py --runs $(M3_SYSTEMS) --baseline setup2 --latex --out evaluation/m3
+	$(PYTHON) scripts/evaluate.py --runs $(M3_SYSTEMS) --baseline setup2 --cut 200 --out evaluation/m3_cut200
+	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspects_praise.run \
+		runs/m3/setup2_aspects_raw.run runs/setup3.run runs/m3/setup3_minilm.run runs/m3/setup2_rerank.run \
+		runs/m3/setup2_minmax.run --baseline setup2 --latex --out evaluation/m3_ablation
+	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup4.run runs/m3/setup4_k10.run runs/m3/setup4_k100.run \
+		runs/m3/setup4_depth1000.run --baseline setup2 --out evaluation/m3_rrf
+
+# Test queries (scripts/queries/test/, docs/topics/test_topics.trec, docs/test-relevance-criteria.md): only to see
+# whether the gains on IN1-IN4 generalise. Their own runs (runs/test/), pool, judgements, qrels and metrics
+# (evaluation/test/); never in the MAP of the INs and never used to choose a setting. Judged on the top 10 (P@10).
+TEST_RUNS := runs/test/setup2.run runs/test/setup3.run runs/test/setup4.run runs/test/setup2_aspects.run runs/test/p4.run
+test-runs: check-queries solr-up
+	mkdir -p runs/test evaluation/test
+	for s in setup2 setup3; do \
+		rm -f runs/test/$$s.run; \
+		for f in scripts/queries/test/*.$$s.json; do \
+			$(PYTHON) scripts/solr_query.py $$f --setup configs/$$s.json --trec runs/test/$$s.run > /dev/null || exit 1; \
+		done; \
+	done
+	$(PYTHON) scripts/m3_runs.py --queries "scripts/queries/test/*.{setup}.json" --out runs/test \
+		--latency evaluation/test/latency.csv --only setup2_aspects
+	$(PYTHON) scripts/hybrid.py --runs runs/test/setup2.run runs/test/setup3.run --out runs/test/setup4.run --name setup4
+	$(PYTHON) scripts/hybrid.py --runs runs/test/setup2_aspects.run runs/test/setup3.run --out runs/test/p4.run --name p4
+	$(PYTHON) scripts/check_queries.py --runs $(TEST_RUNS)
+
+# Pool of the test queries: the top 10 of each system (judge it with make judge RATER=<letter> ARGS="--pool
+# evaluation/test/pool.csv --criteria docs/test-relevance-criteria.md --queries scripts/queries/test
+# --out evaluation/test/judgements_<letter>.csv --independent")
+pool-test: test-runs
+	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --runs $(TEST_RUNS) --k 10 --tfidf-n 0 \
+		--topics docs/topics/test_topics.trec --queries scripts/queries/test --out evaluation/test/pool.csv
+
+qrels-test:
+	$(PYTHON) scripts/merge_judgements.py --pool evaluation/test/pool.csv --dir evaluation/test
+
+agreement-test:
+	$(PYTHON) scripts/agreement.py --pool evaluation/test/pool.csv --dir evaluation/test $(ARGS)
+
+# P@10 and the wins, ties and losses per query of every system against setup 2, on the test queries
+evaluate-test:
+	$(PYTHON) scripts/evaluate.py --qrels evaluation/test/qrels.txt --runs $(TEST_RUNS) --baseline setup2 --ks 10 \
+		--out evaluation/test
 
 # Search interface at http://127.0.0.1:5000 (Ctrl+C stops it, Solr keeps running). Needs make index and data/processed/
 app: solr-up
