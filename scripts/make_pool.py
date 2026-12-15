@@ -23,7 +23,7 @@ file is named after the pool: --out evaluation/pool_m3.csv writes evaluation/poo
 
 Incremental pool, for new runs judged on top of the earlier judgements: --exclude leaves out the listings that are
 already in the given pools, so only the new ones are written, e.g.
-    python scripts/make_pool.py --setup configs/setup2.json --runs runs/setup3.run runs/setup4.run runs/p4.run \
+    python scripts/make_pool.py --setup configs/setup2.json --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
         --tfidf-n 0 --exclude evaluation/pool.csv --out evaluation/pool_m3.csv
 """
 import argparse

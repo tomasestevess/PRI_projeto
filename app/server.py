@@ -1,15 +1,18 @@
 """Search interface: a small Flask server between the browser and Solr, and one static page (app/static/).
 
-It runs the same systems as the report: every configs/setup*.json, through run() of scripts/solr_query.py, with the
-same query text and filters as scripts/queries/, and the M3 systems built on them as in the runs:
-  setup2_aspects  setup 2 with the aspect boost of P4 (aspects_variant of scripts/m3_runs.py)
-  setup4          RRF of setup 2 and setup 3, p4: RRF of setup2_aspects and setup 3 (rrf of scripts/hybrid.py, the
-                  same k = 60 and depth 100), with the fields and the evidence of each listing read from setup 2
+It runs the same systems as the report: the setups with a config (setup1, setup2, dense), through run() of
+scripts/solr_query.py, with the same query text and filters as scripts/queries/, and the M3 systems built on them as
+in the runs:
+  hybrid          RRF of setup 2 and dense (rrf of scripts/hybrid.py, the same k = 60 and depth 100)
+  p4_aspects      P4: RRF of setup2_aspects (setup 2 with the aspect boost, aspects_variant of scripts/m3_runs.py)
+                  and dense
+The fused systems read the fields and the evidence of each listing from setup 2. setup2_aspects is only a part of
+p4_aspects (an ablation run in the report), so it is not in the list of the page.
 The browser does not talk to Solr directly (CORS).
 
 When the query asks for an aspect (scripts/query_aspects.py), the page says which one and shows the aspect signal of
 each listing, in every system whose index has it (setup 2 and the systems built on it). Each open listing also gets
-its most similar listings in the same city, by the e5 vector of setup 3 (a knn search from its own vector).
+its most similar listings in the same city, by the e5 vector of dense (a knn search from its own vector).
 
 Solr has the distance of each POI but not its coordinates, so they are read from data/processed/pois_clean.csv.
 
@@ -43,8 +46,8 @@ CARDS = 20           # results with a card and a price pin
 DEPTH = 1000         # results on the map and depth of the comparison with the baseline, as in the TREC runs
 REVIEWS = 20         # reviews added by each "Mostrar mais" of an open listing
 
-SYSTEMS = {c["setup"]: c for c in (json.loads(p.read_text(encoding="utf-8"))
-                                   for p in sorted((ROOT / "configs").glob("setup*.json")))}
+SYSTEMS = {name: json.loads((ROOT / "configs" / f"{name}.json").read_text(encoding="utf-8"))
+           for name in ("setup1", "setup2", "dense")}
 RRF_K, RRF_DEPTH = 60, 100  # as scripts/hybrid.py (fixed before any run)
 EVIDENCE = "setup2"         # the fused systems read the fields, reviews and POIs of each listing from here
 SIMILAR = 5                 # similar listings shown for an open listing
@@ -59,14 +62,15 @@ SYSTEMS["setup2_aspects"] = derived(
     "setup2", "setup2_aspects", "Setup 2 com os sinais por aspeto do P4: se a pesquisa pede um aspeto (sossego, "
     "família, check-in, vista, varanda, estacionamento, espaço, limpeza), o score sobe até 50% com o sinal das reviews.",
     aspects=True)
-SYSTEMS["setup4"] = derived(
-    "setup2", "setup4", "Híbrido: setup 2 (lexical) e setup 3 (semântico) juntos por RRF (k = 60, top 100 de cada).",
-    fusion=["setup2", "setup3"])
-SYSTEMS["p4"] = derived(
-    "setup2", "p4", "P4: o híbrido com os sinais por aspeto, RRF do setup 2 + aspetos e do setup 3.",
-    fusion=["setup2_aspects", "setup3"])
-LABELS = {"setup1": "setup 1", "setup2": "setup 2 (M2)", "setup3": "setup 3 (semântico)",
-          "setup2_aspects": "setup 2 + aspetos", "setup4": "setup 4 (híbrido)", "p4": "P4 (híbrido + aspetos)"}
+SYSTEMS["hybrid"] = derived(
+    "setup2", "hybrid", "Híbrido: setup 2 (lexical) e dense (semântico) juntos por RRF (k = 60, top 100 de cada).",
+    fusion=["setup2", "dense"])
+SYSTEMS["p4_aspects"] = derived(
+    "setup2", "p4_aspects", "P4: o híbrido com os sinais por aspeto, RRF do setup 2 + aspetos e do dense.",
+    fusion=["setup2_aspects", "dense"])
+HIDDEN = {"setup2_aspects"}  # a part of p4_aspects, not a setup of its own
+LABELS = {"setup1": "setup 1 (M2)", "setup2": "setup 2 (M2)", "dense": "dense (semântico)",
+          "hybrid": "hybrid (lexical + semântico)", "p4_aspects": "P4 aspetos (hybrid + aspetos)"}
 ASPECTS = load_aspects()
 ASPECT_BOOST = aspects_variant("")
 ASPECT_NAMES = {"quiet": "sossego", "family": "família", "checkin": "check-in", "view": "vista",
@@ -325,7 +329,7 @@ def index():
 def options():
     return jsonify(
         systems=[{"id": s, "label": LABELS.get(s, s), "description": c["description"], "pois": c["nested"]["pois"]}
-                 for s, c in SYSTEMS.items()],
+                 for s, c in SYSTEMS.items() if s not in HIDDEN],
         baseline=BASELINE, cards=CARDS, depth=DEPTH, cities=CITIES, distances=DISTANCES, examples=EXAMPLES,
         near={k: v[0] for k, v in NEAR.items()})
 
@@ -395,15 +399,15 @@ def api_reviews(listing_id):
 
 @app.get("/api/listing/<listing_id>/similar")
 def api_similar(listing_id):
-    """The SIMILAR listings of the same city nearest to this one by the e5 vector of setup 3 (name, amenities and
+    """The SIMILAR listings of the same city nearest to this one by the e5 vector of dense (name, amenities and
     description): a knn search from the listing's own vector, the same for every system and query. The similarity
     is the cosine (Lucene's score is (1 + cos) / 2)."""
-    found = lookup("setup3", "{!term f=id v=$listing_id}", [], "id,city,vector", 1, listing_id=listing_id)["docs"]
+    found = lookup("dense", "{!term f=id v=$listing_id}", [], "id,city,vector", 1, listing_id=listing_id)["docs"]
     if not found or not found[0].get("vector"):
-        abort(404, "Este alojamento não tem vetor no setup 3 (corre make index).")
+        abort(404, "Este alojamento não tem vetor no dense (corre make index).")
     doc = found[0]
     knn = "{!knn f=vector topK=%d}%s" % (SIMILAR + 1, json.dumps(doc["vector"]))
-    hits = lookup("setup3", knn, ["doc_type:listing", f"city:{doc['city']}"],
+    hits = lookup("dense", knn, ["doc_type:listing", f"city:{doc['city']}"],
                   "id,name,neighbourhood_cleansed,price,listing_url,score", SIMILAR + 1)["docs"]
     return jsonify(similar=[{"id": h["id"], "name": h.get("name", ""), "area": h.get("neighbourhood_cleansed"),
                              "price": h.get("price"), "url": h.get("listing_url"),

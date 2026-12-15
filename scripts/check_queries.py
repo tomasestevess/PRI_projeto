@@ -1,6 +1,6 @@
 """Checks the query files, the topics and (optionally) the run files, of the INs and of the test queries.
 
-The test queries (scripts/queries/test/tNN.setup2|setup3.json, docs/topics/test_topics.trec,
+The test queries (scripts/queries/test/tNN.setup2|dense.json, docs/topics/test_topics.trec,
 docs/test-relevance-criteria.md) must have the same text as their topic in both setups, the same filters in both,
 and only the filters that the text states (doc_type, city, accommodates): no POI filter written by hand.
 Run files under runs/test/ are checked against the test queries, the others against IN1-IN4.
@@ -86,7 +86,7 @@ def check_queries(titles):
                 err(f"{qid}: setup2 lacks the setup1 filters {missing}")
 
 
-TEST_SETUPS = ("setup2", "setup3")
+TEST_SETUPS = ("setup2", "dense")
 TEST_FILTER = re.compile(r"doc_type:listing$|city:(porto|lisboa)$|accommodates:\[\d+ TO \*\]$")
 
 
@@ -118,8 +118,8 @@ def check_test_queries():
                     err(f"test/{p.name}: filter {f!r} is not stated by the text (only city and guests)")
             if q["query"].strip().lower() != titles.get(qid):
                 err(f"test/{p.name}: query {q['query']!r} differs from the topic title {titles.get(qid)!r}")
-        if len(data) == 2 and data["setup2"] != data["setup3"]:
-            err(f"{qid}: the setup2 and setup3 test files differ")
+        if len(data) == 2 and data["setup2"] != data["dense"]:
+            err(f"{qid}: the setup2 and dense test files differ")
     return ids
 
 

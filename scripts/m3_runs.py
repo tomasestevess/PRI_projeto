@@ -1,28 +1,29 @@
 """The runs of the M3 variants that Solr computes (P4 and the native hybrids), with the latency of each query.
 
 Every variant changes only the query of a setup; the index is the same (setup 2: reviews, POIs, the e5 vector and
-the aspect signals; setup 3: the e5 and MiniLM vectors). Systems:
+the aspect signals; dense: the e5 and MiniLM vectors). Systems:
 
   setup2           the setup 2 query again, to confirm that the reindex with vectors and signals leaves it unchanged
-                   (its run must equal runs/setup2.run) and to time it
-  setup3           the setup 3 query again, only to time it
+                   (the same listings with the same scores as runs/setup2.run) and to time it
+  dense            the dense query again, only to time it
   setup2_aspects   lexical part of P4 (00b, pipeline 15): if the query asks for an aspect (scripts/query_aspects.py),
                    q = {!boost b=1+w*signal v=<setup 2 q>}, so each score is multiplied by 1 + w * signal, with the
                    signal field of the aspect (from -1 to 1; the mean with two aspects) and w = boost_weight of
                    configs/aspects.json (0.5, fixed before any run). Without an aspect the query is setup 2's
   setup2_aspects_praise, setup2_aspects_raw
                    ablation of the signal: praise only (no complaints), and without smoothing
-  setup3_minilm    ablation of the model: setup 3 with all-MiniLM-L6-v2 (tutorial 7) instead of multilingual e5
+  dense_minilm     ablation of the model: dense with all-MiniLM-L6-v2 (tutorial 7) instead of multilingual e5
   setup2_rerank    re-ranking (00b, pipeline 12; neural IR slide 64): the top 100 of setup 2 reordered by the cosine
                    of the e5 vectors, rq={!rerank reRankQuery=$vq reRankDocs=100 reRankOperator=replace}, with the
-                   exact cosine of the vectorSimilarity function; ranks 101+ stay as in setup 2
+                   exact cosine of the vectorSimilarity function; ranks 101+ stay as in setup 2 (in the run file the top 100 get
+                   the score of rank 101 added, so the scores follow that order)
   setup2_minmax    score fusion (pipeline 11; slide 56): the union of the top 100 of setup 2 and of the knn search,
                    each score min-max normalised over its own top 100 and summed with weight alpha = 0.5 each, in a
                    single Solr query: q={!bool filter=<union> must=<function>}. A first request per part reads its
                    highest and lowest score. A listing outside a part's top 100 gets 0 from that part, and listings
                    with 0 in both are left out, so the run has at most 200 listings, as RRF with depth 100
 
-RRF (setup 4, P4 and the ablation of k) uses the runs and is in scripts/hybrid.py.
+RRF (hybrid, p4_aspects and the ablation of k) uses the runs and is in scripts/hybrid.py.
 
 Latency: the time of each query from the request to the parsed answer, the encoding of the query vector included
 (the models are loaded first), one request per query in the order of the files. Written to evaluation/latency.csv;
@@ -115,11 +116,11 @@ def minmax(config, query, solr):
 # name -> (setup, change of the config for one query or None)
 VARIANTS = {
     "setup2": ("setup2", None),
-    "setup3": ("setup3", None),
+    "dense": ("dense", None),
     "setup2_aspects": ("setup2", aspects_variant("")),
     "setup2_aspects_praise": ("setup2", aspects_variant("_praise")),
     "setup2_aspects_raw": ("setup2", aspects_variant("_raw")),
-    "setup3_minilm": ("setup3", minilm),
+    "dense_minilm": ("dense", minilm),
     "setup2_rerank": ("setup2", rerank),
     "setup2_minmax": ("setup2", "minmax"),
 }
@@ -133,14 +134,16 @@ def read_queries(pattern, setup):
 
 
 def read_run(path):
+    """query id -> {docid: score}. Compared by score and not by line order: Lucene breaks ties by the internal order
+    of the documents, which a reindex changes, while trec_eval sorts by score and breaks ties itself."""
     if not path.exists():
         return None
-    ranked = {}
+    scores = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
-            qid, _, docid, *_ = line.split()
-            ranked.setdefault(qid, []).append(docid)
-    return ranked
+            qid, _, docid, _, score, _ = line.split()
+            scores.setdefault(qid, {})[docid] = round(float(score), 4)
+    return scores
 
 
 def main():
@@ -154,7 +157,7 @@ def main():
     args = ap.parse_args()
     solr, out = args.solr.rstrip("/"), ROOT / args.out
     (out / "m3").mkdir(parents=True, exist_ok=True)
-    configs = {s: load(s) for s in ("setup2", "setup3")}
+    configs = {s: load(s) for s in ("setup2", "dense")}
     for config in configs.values():  # load the models before timing
         for spec in config.get("embeddings", []):
             vector_params({"embeddings": [spec]}, {"q": f"${spec['param']}"}, "warm up")
@@ -175,21 +178,27 @@ def main():
             seconds = time.perf_counter() - start
             if change == "minmax":
                 docs = [d for d in docs if d["score"] > 0]
+            if change is rerank and len(docs) > DEPTH:
+                # The top 100 come back with the cosine score ((1 + cos) / 2, under 1) and the rest with their BM25
+                # score, which is larger; trec_eval sorts by score, so the score of rank 101 is added to the top 100
+                # to keep the order of Solr in the run file
+                docs = [{**d, "score": d["score"] + docs[DEPTH]["score"]} if i < DEPTH else d
+                        for i, d in enumerate(docs)]
             timings.append({"system": name, "qid": qid, "seconds": round(seconds, 3)})
             lines += [f"{qid} Q0 {d['id']} {i} {d['score']:.6f} {name}" for i, d in enumerate(docs, 1)]
             if note is not None or name.startswith("setup2_aspects"):
                 print(f"  {name} {qid}: {note or 'no aspect, same query as setup 2'}")
         path = out / (f"{name}.run" if name in MAIN else f"m3/{name}.run")
-        if name in ("setup2", "setup3"):  # reference runs: compared, not written over
+        if name in ("setup2", "dense"):  # reference runs: compared, not written over
             path = out / "m3" / f"{name}_check.run"
             reference = read_run(out / f"{name}.run")
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         mean = statistics.mean(t["seconds"] for t in timings if t["system"] == name)
         print(f"{name}: wrote {path.relative_to(ROOT)}, mean {mean:.2f} s per query")
-        if name in ("setup2", "setup3") and reference:
+        if name in ("setup2", "dense") and reference:
             mine = read_run(path)
             same = all(mine[q] == reference.get(q) for q in mine)
-            print(f"  same ranking as {args.out}/{name}.run: {same}")
+            print(f"  same listings and scores as {args.out}/{name}.run: {same}")
 
     with open(ROOT / args.latency, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["system", "qid", "seconds"])

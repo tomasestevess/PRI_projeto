@@ -1,6 +1,6 @@
 {
-  "setup": "setup3",
-  "core": "airbnb_s3",
+  "setup": "dense",
+  "core": "airbnb_dense",
   "description": "Dense retrieval (tutorial 7, expanded): a vector of the name, amenities and description of each listing, intfloat/multilingual-e5-small, knn by cosine. all-MiniLM-L6-v2 (the model of the tutorial) in vector_minilm, for the ablation of the model. Nested POIs only for the 'near' filters; no reviews.",
   "nested": {
     "reviews": false,

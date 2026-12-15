@@ -16,7 +16,7 @@ Each entry of the setup's "embeddings" list is one vector field of the core:
                   amenities (short, and where "Elevator" is) go before the long description
   file            where the vectors are written
 
-Setup 3 uses intfloat/multilingual-e5-small (multilingual, 512 word pieces) in `vector`, and all-MiniLM-L6-v2 (the
+The dense setup uses intfloat/multilingual-e5-small (multilingual, 512 word pieces) in `vector`, and all-MiniLM-L6-v2 (the
 model of tutorial 7, English only, 256 word pieces) in `vector_minilm`, for the ablation of the model. The script
 prints how many texts each model cuts. The vectors are saved in parts of 2000 listings as they finish, so
 running it again after an interruption resumes from the last part.
@@ -24,7 +24,7 @@ running it again after an interruption resumes from the last part.
 query_vector() gives the vector of a query in the format of the knn query parser ("[0.1,0.2,...]"); solr_query.py
 uses it for every vector parameter that the query of a setup refers to.
 
-Usage: python scripts/get_embeddings.py [--setup configs/setup3.json] [--field vector] [--batch 64] [--limit N]
+Usage: python scripts/get_embeddings.py [--setup configs/dense.json] [--field vector] [--batch 64] [--limit N]
 Without --field, writes the file of every entry of the setup's "embeddings" list.
 """
 import argparse
@@ -95,7 +95,7 @@ def encode(spec, docs, batch):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--setup", default="configs/setup3.json")
+    ap.add_argument("--setup", default="configs/dense.json")
     ap.add_argument("--field", nargs="+", help="only these vector fields")
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--limit", type=int, help="only the first N listings, to try the script")

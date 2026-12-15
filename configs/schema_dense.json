@@ -41,8 +41,8 @@
         },
         "filters": [
           {
-            "words": "lang/stopwords_en.txt",
             "ignoreCase": "true",
+            "words": "lang/stopwords_en.txt",
             "name": "stop"
           },
           {
@@ -69,8 +69,8 @@
         },
         "filters": [
           {
-            "words": "lang/stopwords_en.txt",
             "ignoreCase": "true",
+            "words": "lang/stopwords_en.txt",
             "name": "stop"
           },
           {
@@ -105,10 +105,10 @@
             "name": "lowercase"
           },
           {
-            "name": "stop",
-            "words": "lang/stopwords_pt.txt",
+            "format": "snowball",
             "ignoreCase": "true",
-            "format": "snowball"
+            "words": "lang/stopwords_pt.txt",
+            "name": "stop"
           },
           {
             "name": "asciiFolding"
@@ -127,10 +127,10 @@
             "name": "lowercase"
           },
           {
-            "name": "stop",
-            "words": "lang/stopwords_pt.txt",
+            "format": "snowball",
             "ignoreCase": "true",
-            "format": "snowball"
+            "words": "lang/stopwords_pt.txt",
+            "name": "stop"
           },
           {
             "name": "asciiFolding"
@@ -436,6 +436,12 @@
     },
     {
       "name": "vector",
+      "type": "listingVector",
+      "stored": true,
+      "indexed": true
+    },
+    {
+      "name": "vector_minilm",
       "type": "listingVector",
       "stored": true,
       "indexed": true

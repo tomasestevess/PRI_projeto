@@ -1,4 +1,4 @@
-"""Text analysis for a Solr core: the field types of a setup (configs/setupN.json, key "analysis") and the
+"""Text analysis for a Solr core: the field types of a setup (configs/<setup>.json, key "analysis") and the
 query-time synonyms (key "synonyms").
 
 Each entry of "analysis" has a `name` and a `kind`:
@@ -14,6 +14,8 @@ Synonyms are stored in managed resources (one per language, `syn_<lang>`), loade
 They are left for M3: no setup of M2 lists them, so the M2 comparison is made without synonyms.
 """
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -36,7 +38,15 @@ SYNONYMS = {
 def _call(url, payload=None, method=None):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data, {"Content-Type": "application/json"}, method=method)
-    return json.loads(urllib.request.urlopen(req, timeout=600).read())
+    for attempt in range(5):  # the connection to Solr in Docker sometimes drops: try again
+        try:
+            return json.loads(urllib.request.urlopen(req, timeout=600).read())
+        except urllib.error.HTTPError:
+            raise
+        except (ConnectionError, urllib.error.URLError):
+            if attempt == 4:
+                raise
+            time.sleep(30)
 
 
 def _syn(lang):

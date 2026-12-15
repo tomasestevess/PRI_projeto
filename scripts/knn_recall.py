@@ -1,11 +1,11 @@
-"""How much of the exact nearest-neighbour list the HNSW search of setup 3 finds, for each efSearchScaleFactor.
+"""How much of the exact nearest-neighbour list the HNSW search of the dense setup finds, for each efSearchScaleFactor.
 
 The knn query parser searches the HNSW graph, which is approximate. The exact list comes from Solr too: every
 listing that passes the filters sorted by the vectorSimilarity function (the same cosine, computed for all of them).
 The overlap of the two top-k lists is the recall of the graph search. This does not depend on relevance, and it is
 checked on the development queries (scripts/queries/dev/), never on the INs or the test queries.
 
-Usage: python scripts/knn_recall.py [--queries "scripts/queries/dev/*.setup3.json"] [--factors 1 2 4] [--k 100 1000]
+Usage: python scripts/knn_recall.py [--queries "scripts/queries/dev/*.dense.json"] [--factors 1 2 4] [--k 100 1000]
 """
 import argparse
 import copy
@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--queries", default="scripts/queries/dev/*.setup3.json")
-    ap.add_argument("--setup", default="configs/setup3.json")
+    ap.add_argument("--queries", default="scripts/queries/dev/*.dense.json")
+    ap.add_argument("--setup", default="configs/dense.json")
     ap.add_argument("--factors", nargs="+", type=float, default=[1, 2, 4])
     ap.add_argument("--k", nargs="+", type=int, default=[100, 1000])
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")

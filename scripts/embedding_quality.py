@@ -1,6 +1,6 @@
 """Quality of the listing embeddings: the angle between the vector of the query and the vectors of the judged listings.
 
-For each information need and each vector field of setup 3 (e5 and MiniLM), Solr gives the cosine between the query
+For each information need and each vector field of the dense setup (e5 and MiniLM), Solr gives the cosine between the query
 and every judged listing with the vectorSimilarity function (exact, no HNSW), so nothing leaves Solr but the
 numbers. Lucene's cosine score is (1 + cos) / 2, so cos = 2 * score - 1 and the angle is arccos(cos). A good embedding
 puts the relevant listings at smaller angles than the non-relevant ones; the separation is measured by
@@ -10,7 +10,7 @@ puts the relevant listings at smaller angles than the non-relevant ones; the sep
 Only judged listings are compared, and the pool came mostly from the lexical setups, so the non-relevant ones are
 those that the lexical search found and the raters rejected: the hard cases, not random listings.
 
-Usage: python scripts/embedding_quality.py [--qrels evaluation/qrels.txt] [--setup configs/setup3.json]
+Usage: python scripts/embedding_quality.py [--qrels evaluation/qrels.txt] [--setup configs/dense.json]
 Writes evaluation/embedding_angles.csv (one row per need, model and listing), evaluation/embedding_quality.csv (gap
 and auc per need and model, plus "all") and evaluation/figures/embedding_angles.png/.pdf.
 """
@@ -97,7 +97,7 @@ def plot(rows, models, qids, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--qrels", default="evaluation/qrels.txt")
-    ap.add_argument("--setup", default="configs/setup3.json")
+    ap.add_argument("--setup", default="configs/dense.json")
     ap.add_argument("--queries", default="scripts/queries")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")
     args = ap.parse_args()

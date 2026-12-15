@@ -29,7 +29,7 @@ the rule used to keep a component) is a tie. With 4 needs this is descriptive, n
 
 Usage: python scripts/evaluate.py [--qrels evaluation/qrels.txt] [--runs runs/setup1.run runs/setup2.run]
                                   [--baseline setup2] [--cut 200] [--ks 10 20 50] [--latex] [--out evaluation]
-       M3:   --runs runs/setup2.run runs/setup3.run runs/setup4.run runs/p4.run runs/setup2_aspects.run
+       M3:   --runs runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/setup2_aspects.run
              --baseline setup2 --out evaluation/m3
        test: --qrels evaluation/test/qrels.txt --runs runs/test/setup2.run ... --ks 10 --out evaluation/test
 Writes <out>/metrics.csv (one row per run and need, plus "all" = mean over the needs), <out>/figures/ (PR curves,

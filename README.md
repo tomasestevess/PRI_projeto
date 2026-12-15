@@ -31,11 +31,11 @@ make            # collect, process and analyze
 
 **make index**: starts Solr if needed, defines the schema of every setup (see [Solr setups](#solr-setups)) and reindexes everything in each. Setups 2 and 3 need the listing vectors and setup 2 the aspect signals, which it computes first if they are missing (`make embed`, `make signals`). For a quick test: `make index ARGS="--limit 500"`.
 
-**make embed**: computes two vectors of each listing (`scripts/get_embeddings.py`) from its name, amenities and description: `intfloat/multilingual-e5-small` (multilingual, 512 word pieces, with the `query: `/`passage: ` prefixes) for setup 3 and the hybrids, in `data/processed/listing_vectors_e5.npz`, and `all-MiniLM-L6-v2` (tutorial 7) for the ablation of the model, in `data/processed/listing_vectors_minilm.npz`. It takes about an hour on the CPU.
+**make embed**: computes two vectors of each listing (`scripts/get_embeddings.py`) from its name, amenities and description: `intfloat/multilingual-e5-small` (multilingual, 512 word pieces, with the `query: `/`passage: ` prefixes) for dense and the hybrids, in `data/processed/listing_vectors_e5.npz`, and `all-MiniLM-L6-v2` (tutorial 7) for the ablation of the model, in `data/processed/listing_vectors_minilm.npz`. It takes about an hour on the CPU.
 
 **make signals**: counts, in the reviews that setup 2 indexes, those that praise or complain about each aspect of `configs/aspects.json` and writes the aspect signals of P4 to `data/processed/aspects.csv` (`scripts/aspect_signals.py`): smoothed share of praise minus share of complaints, from -1 to 1, 0 without reviews.
 
-**make schema**: defines the schema of every setup without reindexing. Both `make index` and `make schema` write the schema they apply to `configs/schema_setupN.json`, in the Solr Schema API format (`add-field-type`, `add-field`), so it can also be applied by hand: `curl -X POST -H 'Content-type:application/json' --data-binary @configs/schema_setup2.json http://localhost:8983/solr/<core>/schema`.
+**make schema**: defines the schema of every setup without reindexing. Both `make index` and `make schema` write the schema they apply to `configs/schema_<setup>.json`, in the Solr Schema API format (`add-field-type`, `add-field`), so it can also be applied by hand: `curl -X POST -H 'Content-type:application/json' --data-binary @configs/schema_setup2.json http://localhost:8983/solr/<core>/schema`.
 
 **make run-queries**: starts Solr if needed and runs the in-scope queries IN1, IN2, IN3 and IN4 (`scripts/queries/inN.setupM.json`) on every setup. It writes the TREC run files `runs/setupN.run`, one line per result (`qid Q0 docid rank score runid`), with up to 1000 results per query (the pool only takes the top 50 of each, see `scripts/make_pool.py`). Run `make index` first. `make check-queries` validates the topics and query files (it runs before `make run-queries`); `make check-runs` validates the run files. The generated files in `runs/` are local outputs and are ignored by Git.
 
@@ -54,7 +54,7 @@ make            # collect, process and analyze
 
 **make evaluate**: evaluates `runs/setup1.run` and `runs/setup2.run` against `evaluation/qrels.txt` with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation: P@50, AP and MAP, the 11-point interpolated precision-recall curve and its area (AUC). Writes `evaluation/metrics.csv` and the curves in `evaluation/figures/` (one per need and the mean, both setups in each, PNG and PDF).
 
-**make evaluate-m3**: the same metrics for the M3 systems on IN1–IN4 (after `make hybrid` and `make qrels` with `evaluation/pool_m3.csv` judged), every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the systems of the report in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), the ablation of the variants in `evaluation/m3_ablation/` and of the RRF k and depth in `evaluation/m3_rrf/`. `scripts/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
+**make evaluate-m3**: the same metrics for M3 on IN1–IN4 (after `make hybrid` and `make qrels` with `evaluation/pool_m3.csv` judged), every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid). `scripts/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
 
 **Test queries**: 11 queries that are not INs (`scripts/queries/test/`, `docs/topics/test_topics.trec`, criteria in `docs/test-relevance-criteria.md`), only to see whether the M3 gains generalise; never used to choose a setting. `make test-runs` writes `runs/test/`, `make pool-test` the top 10 of each system in `evaluation/test/pool.csv` (judge it with `make judge RATER=A ARGS="--pool evaluation/test/pool.csv --criteria docs/test-relevance-criteria.md --queries scripts/queries/test --out evaluation/test/judgements_A.csv --independent"`), then `make qrels-test`, `make agreement-test` and `make evaluate-test` (P@10 in `evaluation/test/`).
 
@@ -70,7 +70,7 @@ The two analysis notebooks are executed with `jupyter nbconvert`; the `Makefile`
 the `.venv` Python automatically when that environment exists.
 
 ## Search interface
-A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr_query.py`. Every `configs/setup*.json` can be chosen in the page, so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as `runs/setupN.run`. The map tiles and the listing photos need an internet connection.
+A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid and P4 aspetos (`p4_aspects`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
 
 - The first 20 results have a card and a pin with the price; the others, up to 1000, are small dots on the map. The server sends them in a second request, as they take longer.
 - Each card shows the review and the POI that best match the query, through the same child queries that count for the score. Setup 1 has neither, so it shows the description.
@@ -101,7 +101,7 @@ scripts/get_embeddings.py       vectors of the listings, e5 and MiniLM (make emb
 scripts/aspect_signals.py       aspect signals of P4 from the reviews (make signals)
 scripts/query_aspects.py        aspects that a query asks for (P4)
 scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make m3-runs)
-scripts/hybrid.py               hybrid runs by RRF: setup 4, P4 and the ablation of k (make hybrid)
+scripts/hybrid.py               hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make hybrid)
 scripts/queries/test/           test queries of M3 (not INs; make test-runs, make evaluate-test)
 scripts/knn_recall.py           HNSW search against the exact one, on the development queries
 scripts/embedding_quality.py    angle between the query and the relevant and non-relevant listings
@@ -109,7 +109,7 @@ scripts/queries/dev/            development queries: only for settings that do n
 evaluation/pool_m3.csv          incremental pool of M3: new listings of every new system and variant (make pool-m3)
 app/                            search interface: Flask server and static page (make app)
 configs/                        one file per Solr setup (schema, analyzers, qf/pf) and the generated
-                                Solr schema of each (schema_setupN.json)
+                                Solr schema of each (schema_<setup>.json)
 docs/query-format.md            query JSON format, common filters and block-join templates
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
@@ -166,14 +166,14 @@ Generated by `make process` in data/processed/:
 
 ## Solr setups
 
-The documents are indexed in three comparable setups, each defined by one versioned file (schema, analyzers, `qf`/`pf`). `docker-compose.yml` creates one core for each.
+The documents are indexed in three comparable setups, each defined by one versioned file (schema, analyzers, `qf`/`pf`). `docker-compose.yml` creates one core for each. The other systems of M3 have no core of their own: `hybrid` fuses the runs of setup 2 and dense by RRF, and the proposals are built on them (`p4_aspects`: the hybrid with the aspect signals of setup 2). Their variants for the ablation study are runs (`scripts/m3_runs.py`, `runs/m3/`), not setups.
 
-| | `configs/setup1.json` | `configs/setup2.json` | `configs/setup3.json` |
+| | `configs/setup1.json` | `configs/setup2.json` | `configs/dense.json` |
 |---|---|---|---|
-| Core | `airbnb_s1` | `airbnb_s2` | `airbnb_s3` |
+| Core | `airbnb_s1` | `airbnb_s2` | `airbnb_dense` |
 | Documents | listings only | listings with nested reviews and POIs (block join); also the e5 vector and the aspect signals of each listing, used only by the M3 variants | listings with two dense vectors and nested POIs (for the filters) |
 | Analysis | one simple analyzer | English for the description and the (translated) reviews, Portuguese for Wikipedia (no synonyms: left for M3) | `intfloat/multilingual-e5-small` (384 dimensions) on name, amenities and description (512 word pieces); `all-MiniLM-L6-v2` in `vector_minilm` for the ablation |
-| Ranking | edismax on name, description, host_about | the same, plus review and POI evidence | `{!knn f=vector topK=1000}` by cosine (HNSW), filters applied before the search; `efSearchScaleFactor=4` gives the same top 1000 as an exact search in IN1–IN4 (the default missed up to 13%), in the same time |
+| Ranking | edismax on name, description, host_about | the same, plus review and POI evidence | `{!knn f=vector topK=1000}` by cosine (HNSW), filters applied before the search; `efSearchScaleFactor=4` gives the same top 1000 as an exact search on the development queries (`scripts/knn_recall.py`; the default misses up to 5%), in the same time |
 
 ```
 make index                                       # every setup; ARGS="--limit N" for a sample

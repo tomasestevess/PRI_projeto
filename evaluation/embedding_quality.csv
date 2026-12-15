@@ -1,0 +1,11 @@
+qid,model,relevant,not_relevant,angle_relevant,angle_not_relevant,gap,auc
+IN1,multilingual-e5-small,77,43,30.5508,30.4721,-0.0787,0.4784
+IN2,multilingual-e5-small,46,92,32.3952,31.8873,-0.5079,0.4422
+IN3,multilingual-e5-small,94,24,35.2696,35.1192,-0.1504,0.4792
+IN4,multilingual-e5-small,74,65,33.5976,34.5835,0.986,0.7041
+all,multilingual-e5-small,72.75,56,32.9533,33.0155,0.0622,0.526
+IN1,all-MiniLM-L6-v2,77,43,56.7429,58.6374,1.8946,0.5911
+IN2,all-MiniLM-L6-v2,46,92,62.7457,59.9952,-2.7504,0.3837
+IN3,all-MiniLM-L6-v2,94,24,79.5489,77.7017,-1.8473,0.3526
+IN4,all-MiniLM-L6-v2,74,65,68.0455,71.3074,3.2618,0.6921
+all,all-MiniLM-L6-v2,72.75,56,66.7707,66.9104,0.1397,0.5049

@@ -1,0 +1,1031 @@
+qid,model,docid,label,cosine,angle
+IN1,multilingual-e5-small,listing_1005822784173733202,relevant,0.8612,30.55
+IN1,multilingual-e5-small,listing_1061019695635118865,relevant,0.855,31.24
+IN1,multilingual-e5-small,listing_1069081366546857815,relevant,0.8518,31.59
+IN1,multilingual-e5-small,listing_1072346414028046071,not relevant,0.867,29.89
+IN1,multilingual-e5-small,listing_1120133192161892590,not relevant,0.87,29.55
+IN1,multilingual-e5-small,listing_1153057606818342481,relevant,0.8782,28.57
+IN1,multilingual-e5-small,listing_1153069501034139775,relevant,0.8885,27.31
+IN1,multilingual-e5-small,listing_1153081913811660646,not relevant,0.8714,29.38
+IN1,multilingual-e5-small,listing_1208678505490670502,relevant,0.8761,28.82
+IN1,multilingual-e5-small,listing_12182435,not relevant,0.8415,32.7
+IN1,multilingual-e5-small,listing_12379322,relevant,0.8677,29.81
+IN1,multilingual-e5-small,listing_1249266572966958374,relevant,0.8559,31.14
+IN1,multilingual-e5-small,listing_1254333440844625895,not relevant,0.856,31.13
+IN1,multilingual-e5-small,listing_12602102,not relevant,0.843,32.54
+IN1,multilingual-e5-small,listing_1265898335817695366,not relevant,0.8659,30.01
+IN1,multilingual-e5-small,listing_1308134383177214884,relevant,0.858,30.91
+IN1,multilingual-e5-small,listing_1328429224019049431,relevant,0.8264,34.27
+IN1,multilingual-e5-small,listing_1395001067751010547,relevant,0.8511,31.66
+IN1,multilingual-e5-small,listing_1399838635245658837,relevant,0.8477,32.04
+IN1,multilingual-e5-small,listing_1444063239704025010,not relevant,0.8592,30.77
+IN1,multilingual-e5-small,listing_1463678236450206648,relevant,0.8405,32.81
+IN1,multilingual-e5-small,listing_1471625041307476212,relevant,0.8804,28.31
+IN1,multilingual-e5-small,listing_1488293179654975192,not relevant,0.843,32.54
+IN1,multilingual-e5-small,listing_1498590679068280902,relevant,0.8323,33.67
+IN1,multilingual-e5-small,listing_1507062881261076731,not relevant,0.8683,29.73
+IN1,multilingual-e5-small,listing_1516547156071616535,relevant,0.8578,30.93
+IN1,multilingual-e5-small,listing_1531919604534270324,relevant,0.8722,29.29
+IN1,multilingual-e5-small,listing_1532608780675295379,relevant,0.8681,29.76
+IN1,multilingual-e5-small,listing_1552216986677414207,relevant,0.8584,30.87
+IN1,multilingual-e5-small,listing_1584658815136393471,relevant,0.8601,30.67
+IN1,multilingual-e5-small,listing_1586354177862454997,relevant,0.8515,31.62
+IN1,multilingual-e5-small,listing_1587291879096332802,relevant,0.8614,30.53
+IN1,multilingual-e5-small,listing_1592640456514764305,not relevant,0.8523,31.54
+IN1,multilingual-e5-small,listing_1609488426688011018,relevant,0.8531,31.45
+IN1,multilingual-e5-small,listing_1628138534898999191,relevant,0.8561,31.12
+IN1,multilingual-e5-small,listing_1642081365417669393,not relevant,0.8643,30.2
+IN1,multilingual-e5-small,listing_1652825849870239204,not relevant,0.8738,29.1
+IN1,multilingual-e5-small,listing_1677606677963771317,not relevant,0.872,29.3
+IN1,multilingual-e5-small,listing_1683364851462820107,relevant,0.8457,32.25
+IN1,multilingual-e5-small,listing_17956449,relevant,0.8534,31.41
+IN1,multilingual-e5-small,listing_17961827,relevant,0.8561,31.11
+IN1,multilingual-e5-small,listing_17961987,relevant,0.8458,32.24
+IN1,multilingual-e5-small,listing_18004901,relevant,0.8674,29.84
+IN1,multilingual-e5-small,listing_18055064,not relevant,0.8482,31.98
+IN1,multilingual-e5-small,listing_18787684,relevant,0.8612,30.55
+IN1,multilingual-e5-small,listing_18983819,relevant,0.8505,31.74
+IN1,multilingual-e5-small,listing_19076192,not relevant,0.8592,30.77
+IN1,multilingual-e5-small,listing_19083583,not relevant,0.8469,32.12
+IN1,multilingual-e5-small,listing_191005,not relevant,0.8672,29.87
+IN1,multilingual-e5-small,listing_19736007,relevant,0.8724,29.26
+IN1,multilingual-e5-small,listing_19736281,not relevant,0.869,29.66
+IN1,multilingual-e5-small,listing_19736926,relevant,0.8595,30.74
+IN1,multilingual-e5-small,listing_20437357,relevant,0.8566,31.06
+IN1,multilingual-e5-small,listing_20599047,relevant,0.861,30.57
+IN1,multilingual-e5-small,listing_21883965,not relevant,0.8542,31.32
+IN1,multilingual-e5-small,listing_23015465,relevant,0.861,30.57
+IN1,multilingual-e5-small,listing_23288019,relevant,0.8732,29.16
+IN1,multilingual-e5-small,listing_23303747,relevant,0.8757,28.88
+IN1,multilingual-e5-small,listing_23608437,not relevant,0.8413,32.73
+IN1,multilingual-e5-small,listing_23746850,relevant,0.853,31.47
+IN1,multilingual-e5-small,listing_23993545,relevant,0.8497,31.82
+IN1,multilingual-e5-small,listing_26767718,not relevant,0.8743,29.04
+IN1,multilingual-e5-small,listing_26994970,relevant,0.855,31.24
+IN1,multilingual-e5-small,listing_2707363,relevant,0.8782,28.57
+IN1,multilingual-e5-small,listing_27868885,relevant,0.8534,31.41
+IN1,multilingual-e5-small,listing_27953392,not relevant,0.8851,27.73
+IN1,multilingual-e5-small,listing_28283531,not relevant,0.8581,30.9
+IN1,multilingual-e5-small,listing_29024911,relevant,0.87,29.55
+IN1,multilingual-e5-small,listing_29568690,relevant,0.8673,29.85
+IN1,multilingual-e5-small,listing_30193468,relevant,0.8544,31.3
+IN1,multilingual-e5-small,listing_30198996,relevant,0.8641,30.22
+IN1,multilingual-e5-small,listing_30425704,relevant,0.8736,29.12
+IN1,multilingual-e5-small,listing_30445243,relevant,0.8617,30.49
+IN1,multilingual-e5-small,listing_31332452,relevant,0.8414,32.71
+IN1,multilingual-e5-small,listing_33428847,relevant,0.8272,34.18
+IN1,multilingual-e5-small,listing_33830865,relevant,0.8637,30.27
+IN1,multilingual-e5-small,listing_3468335,relevant,0.9002,25.82
+IN1,multilingual-e5-small,listing_38040155,relevant,0.8489,31.91
+IN1,multilingual-e5-small,listing_39404678,not relevant,0.8324,33.65
+IN1,multilingual-e5-small,listing_41006692,relevant,0.849,31.89
+IN1,multilingual-e5-small,listing_41073219,not relevant,0.8467,32.15
+IN1,multilingual-e5-small,listing_43101269,relevant,0.8616,30.51
+IN1,multilingual-e5-small,listing_44962110,not relevant,0.859,30.8
+IN1,multilingual-e5-small,listing_45204730,relevant,0.8685,29.72
+IN1,multilingual-e5-small,listing_48844173,relevant,0.855,31.24
+IN1,multilingual-e5-small,listing_49195735,relevant,0.8442,32.41
+IN1,multilingual-e5-small,listing_50125411,not relevant,0.8495,31.84
+IN1,multilingual-e5-small,listing_50976052,relevant,0.8892,27.23
+IN1,multilingual-e5-small,listing_51442778,relevant,0.8561,31.12
+IN1,multilingual-e5-small,listing_52261530,relevant,0.8566,31.06
+IN1,multilingual-e5-small,listing_53164511,relevant,0.8603,30.65
+IN1,multilingual-e5-small,listing_54271429,not relevant,0.8798,28.38
+IN1,multilingual-e5-small,listing_54275335,not relevant,0.8771,28.7
+IN1,multilingual-e5-small,listing_54275944,relevant,0.8743,29.03
+IN1,multilingual-e5-small,listing_54286490,not relevant,0.8606,30.62
+IN1,multilingual-e5-small,listing_552581000630522907,relevant,0.8805,28.3
+IN1,multilingual-e5-small,listing_573900929484567398,not relevant,0.8799,28.37
+IN1,multilingual-e5-small,listing_575205165897437855,not relevant,0.8542,31.33
+IN1,multilingual-e5-small,listing_575223691487222512,not relevant,0.8615,30.52
+IN1,multilingual-e5-small,listing_575238789874395331,not relevant,0.8721,29.3
+IN1,multilingual-e5-small,listing_575245127137297096,not relevant,0.8744,29.02
+IN1,multilingual-e5-small,listing_584412356429879866,relevant,0.8614,30.53
+IN1,multilingual-e5-small,listing_621618477672156333,not relevant,0.8676,29.82
+IN1,multilingual-e5-small,listing_623784317996413864,relevant,0.8564,31.09
+IN1,multilingual-e5-small,listing_623784467380583491,relevant,0.8492,31.87
+IN1,multilingual-e5-small,listing_671483179276171943,relevant,0.8733,29.16
+IN1,multilingual-e5-small,listing_675482355213625311,relevant,0.8657,30.04
+IN1,multilingual-e5-small,listing_6808963,relevant,0.8785,28.54
+IN1,multilingual-e5-small,listing_7034877,not relevant,0.8518,31.59
+IN1,multilingual-e5-small,listing_7081043,not relevant,0.8511,31.66
+IN1,multilingual-e5-small,listing_7543359,relevant,0.882,28.11
+IN1,multilingual-e5-small,listing_7570673,relevant,0.8627,30.38
+IN1,multilingual-e5-small,listing_7581958,not relevant,0.879,28.47
+IN1,multilingual-e5-small,listing_7586377,relevant,0.882,28.12
+IN1,multilingual-e5-small,listing_761588352487398656,not relevant,0.8761,28.83
+IN1,multilingual-e5-small,listing_891740213576401512,relevant,0.8457,32.25
+IN1,multilingual-e5-small,listing_896950458417921757,not relevant,0.8563,31.1
+IN1,multilingual-e5-small,listing_961522568149557533,relevant,0.8495,31.84
+IN1,multilingual-e5-small,listing_967298033376446733,relevant,0.874,29.07
+IN1,multilingual-e5-small,listing_997074620111105661,not relevant,0.8691,29.65
+IN2,multilingual-e5-small,listing_1003702017200608075,not relevant,0.8458,32.24
+IN2,multilingual-e5-small,listing_1013643647498884537,relevant,0.819,35.01
+IN2,multilingual-e5-small,listing_1065031161310594411,not relevant,0.8843,27.84
+IN2,multilingual-e5-small,listing_1067391236287365408,relevant,0.866,30.0
+IN2,multilingual-e5-small,listing_10740124,not relevant,0.8435,32.49
+IN2,multilingual-e5-small,listing_1085440218126619535,not relevant,0.8154,35.37
+IN2,multilingual-e5-small,listing_10880059,relevant,0.8486,31.94
+IN2,multilingual-e5-small,listing_1089200961790740510,not relevant,0.8639,30.25
+IN2,multilingual-e5-small,listing_1119377781452203690,not relevant,0.8645,30.17
+IN2,multilingual-e5-small,listing_1127444366214007500,not relevant,0.8583,30.87
+IN2,multilingual-e5-small,listing_11487717,relevant,0.8237,34.55
+IN2,multilingual-e5-small,listing_11696835,relevant,0.7988,36.98
+IN2,multilingual-e5-small,listing_11815076,not relevant,0.8642,30.21
+IN2,multilingual-e5-small,listing_1211792225975636736,relevant,0.8404,32.82
+IN2,multilingual-e5-small,listing_1258603801568811808,not relevant,0.8145,35.46
+IN2,multilingual-e5-small,listing_1268779477477792605,relevant,0.8116,35.75
+IN2,multilingual-e5-small,listing_1336229379503867217,not relevant,0.843,32.54
+IN2,multilingual-e5-small,listing_1374508298610446284,not relevant,0.8396,32.91
+IN2,multilingual-e5-small,listing_1412189163519870276,not relevant,0.8557,31.17
+IN2,multilingual-e5-small,listing_1421108442610549116,not relevant,0.8266,34.25
+IN2,multilingual-e5-small,listing_1425929509941550738,not relevant,0.822,34.72
+IN2,multilingual-e5-small,listing_1444210863893117619,not relevant,0.8548,31.26
+IN2,multilingual-e5-small,listing_14486249,relevant,0.834,33.49
+IN2,multilingual-e5-small,listing_1450586812323552580,not relevant,0.8101,35.89
+IN2,multilingual-e5-small,listing_1455048241798581007,not relevant,0.8325,33.64
+IN2,multilingual-e5-small,listing_14624942,not relevant,0.8438,32.45
+IN2,multilingual-e5-small,listing_1490344254203055566,not relevant,0.8553,31.21
+IN2,multilingual-e5-small,listing_1491749127384895607,not relevant,0.8664,29.95
+IN2,multilingual-e5-small,listing_1497107029876213691,not relevant,0.8385,33.02
+IN2,multilingual-e5-small,listing_1529149672916397180,not relevant,0.8672,29.87
+IN2,multilingual-e5-small,listing_15350482,not relevant,0.8406,32.79
+IN2,multilingual-e5-small,listing_1603758223602032223,not relevant,0.8387,32.99
+IN2,multilingual-e5-small,listing_1608007804002201739,not relevant,0.8357,33.31
+IN2,multilingual-e5-small,listing_1616873714794754890,not relevant,0.8444,32.4
+IN2,multilingual-e5-small,listing_1629106389586915694,not relevant,0.8301,33.89
+IN2,multilingual-e5-small,listing_1630362252805002156,not relevant,0.8229,34.62
+IN2,multilingual-e5-small,listing_1631129487312404734,relevant,0.8093,35.98
+IN2,multilingual-e5-small,listing_1641185908574230661,not relevant,0.8736,29.13
+IN2,multilingual-e5-small,listing_1653006976344686670,not relevant,0.8152,35.4
+IN2,multilingual-e5-small,listing_1670302978259368106,relevant,0.8552,31.22
+IN2,multilingual-e5-small,listing_1683486075555725586,not relevant,0.8536,31.4
+IN2,multilingual-e5-small,listing_1697195906535182157,not relevant,0.8586,30.84
+IN2,multilingual-e5-small,listing_16992128,relevant,0.8434,32.5
+IN2,multilingual-e5-small,listing_17038782,not relevant,0.8247,34.44
+IN2,multilingual-e5-small,listing_17206907,relevant,0.8311,33.78
+IN2,multilingual-e5-small,listing_17621266,relevant,0.829,34.01
+IN2,multilingual-e5-small,listing_17788361,not relevant,0.8728,29.21
+IN2,multilingual-e5-small,listing_17842162,not relevant,0.8672,29.87
+IN2,multilingual-e5-small,listing_18544293,not relevant,0.8534,31.41
+IN2,multilingual-e5-small,listing_19187878,not relevant,0.8302,33.88
+IN2,multilingual-e5-small,listing_19268772,relevant,0.8859,27.64
+IN2,multilingual-e5-small,listing_19601941,not relevant,0.8437,32.47
+IN2,multilingual-e5-small,listing_19636220,not relevant,0.8702,29.51
+IN2,multilingual-e5-small,listing_19641654,not relevant,0.8432,32.52
+IN2,multilingual-e5-small,listing_19718646,relevant,0.803,36.58
+IN2,multilingual-e5-small,listing_2055113,relevant,0.8283,34.08
+IN2,multilingual-e5-small,listing_21557185,not relevant,0.8577,30.94
+IN2,multilingual-e5-small,listing_23068089,not relevant,0.8648,30.14
+IN2,multilingual-e5-small,listing_23135015,relevant,0.8524,31.53
+IN2,multilingual-e5-small,listing_23233446,relevant,0.8592,30.78
+IN2,multilingual-e5-small,listing_2419436,relevant,0.8739,29.08
+IN2,multilingual-e5-small,listing_24730772,not relevant,0.8417,32.68
+IN2,multilingual-e5-small,listing_26057651,relevant,0.8515,31.62
+IN2,multilingual-e5-small,listing_26190946,not relevant,0.8534,31.41
+IN2,multilingual-e5-small,listing_26198864,not relevant,0.8506,31.73
+IN2,multilingual-e5-small,listing_27157799,relevant,0.8309,33.81
+IN2,multilingual-e5-small,listing_27193971,not relevant,0.833,33.59
+IN2,multilingual-e5-small,listing_27247881,not relevant,0.8199,34.93
+IN2,multilingual-e5-small,listing_27270717,relevant,0.8322,33.67
+IN2,multilingual-e5-small,listing_27324622,not relevant,0.8307,33.83
+IN2,multilingual-e5-small,listing_27330646,relevant,0.8662,29.98
+IN2,multilingual-e5-small,listing_27820673,not relevant,0.8735,29.14
+IN2,multilingual-e5-small,listing_29070203,not relevant,0.8719,29.32
+IN2,multilingual-e5-small,listing_30553226,not relevant,0.8357,33.32
+IN2,multilingual-e5-small,listing_32355445,not relevant,0.8803,28.32
+IN2,multilingual-e5-small,listing_32855174,relevant,0.8747,28.99
+IN2,multilingual-e5-small,listing_32894948,relevant,0.859,30.8
+IN2,multilingual-e5-small,listing_33097538,relevant,0.8396,32.9
+IN2,multilingual-e5-small,listing_34082020,relevant,0.8459,32.23
+IN2,multilingual-e5-small,listing_34110140,not relevant,0.8617,30.49
+IN2,multilingual-e5-small,listing_35768796,not relevant,0.8368,33.2
+IN2,multilingual-e5-small,listing_35994903,not relevant,0.8613,30.54
+IN2,multilingual-e5-small,listing_36034926,relevant,0.836,33.28
+IN2,multilingual-e5-small,listing_36075401,relevant,0.87,29.54
+IN2,multilingual-e5-small,listing_37960125,relevant,0.8436,32.48
+IN2,multilingual-e5-small,listing_41001373,relevant,0.8181,35.1
+IN2,multilingual-e5-small,listing_43108649,not relevant,0.8353,33.36
+IN2,multilingual-e5-small,listing_43728728,not relevant,0.8427,32.58
+IN2,multilingual-e5-small,listing_4385270,not relevant,0.8526,31.5
+IN2,multilingual-e5-small,listing_44135096,not relevant,0.8624,30.42
+IN2,multilingual-e5-small,listing_44199468,not relevant,0.8551,31.23
+IN2,multilingual-e5-small,listing_44202109,not relevant,0.8661,29.99
+IN2,multilingual-e5-small,listing_45168894,relevant,0.8603,30.65
+IN2,multilingual-e5-small,listing_45777973,relevant,0.8599,30.69
+IN2,multilingual-e5-small,listing_47529034,not relevant,0.8582,30.89
+IN2,multilingual-e5-small,listing_48711358,not relevant,0.8411,32.74
+IN2,multilingual-e5-small,listing_49481461,not relevant,0.8344,33.45
+IN2,multilingual-e5-small,listing_49946997,not relevant,0.8604,30.64
+IN2,multilingual-e5-small,listing_52696404,relevant,0.8234,34.57
+IN2,multilingual-e5-small,listing_5344178,not relevant,0.8426,32.58
+IN2,multilingual-e5-small,listing_53838527,relevant,0.8742,29.06
+IN2,multilingual-e5-small,listing_53893108,not relevant,0.8517,31.6
+IN2,multilingual-e5-small,listing_53907006,not relevant,0.843,32.54
+IN2,multilingual-e5-small,listing_547502,relevant,0.8704,29.49
+IN2,multilingual-e5-small,listing_568718004839473733,relevant,0.823,34.62
+IN2,multilingual-e5-small,listing_579428009045893651,not relevant,0.87,29.54
+IN2,multilingual-e5-small,listing_581659185780195939,not relevant,0.8748,28.98
+IN2,multilingual-e5-small,listing_6099426,not relevant,0.8588,30.81
+IN2,multilingual-e5-small,listing_619354998862049574,not relevant,0.8647,30.15
+IN2,multilingual-e5-small,listing_620103255279839673,relevant,0.8254,34.37
+IN2,multilingual-e5-small,listing_6332920,not relevant,0.8208,34.84
+IN2,multilingual-e5-small,listing_637423608481355961,relevant,0.8557,31.16
+IN2,multilingual-e5-small,listing_640380253492386496,relevant,0.8596,30.72
+IN2,multilingual-e5-small,listing_660733726594768244,not relevant,0.8305,33.85
+IN2,multilingual-e5-small,listing_662751929966310337,relevant,0.8503,31.76
+IN2,multilingual-e5-small,listing_684011433694653669,not relevant,0.8536,31.4
+IN2,multilingual-e5-small,listing_684449202340521231,not relevant,0.8405,32.81
+IN2,multilingual-e5-small,listing_685548539124783490,not relevant,0.856,31.13
+IN2,multilingual-e5-small,listing_686191289637466313,relevant,0.8832,27.97
+IN2,multilingual-e5-small,listing_693186675574388598,relevant,0.8034,36.54
+IN2,multilingual-e5-small,listing_703640953344388331,not relevant,0.8843,27.84
+IN2,multilingual-e5-small,listing_7139170,not relevant,0.8839,27.88
+IN2,multilingual-e5-small,listing_722420551083084547,relevant,0.8439,32.45
+IN2,multilingual-e5-small,listing_725260025110868933,not relevant,0.8744,29.02
+IN2,multilingual-e5-small,listing_761546522943443412,not relevant,0.8377,33.1
+IN2,multilingual-e5-small,listing_7782467,not relevant,0.8515,31.62
+IN2,multilingual-e5-small,listing_783880251634049038,not relevant,0.8185,35.07
+IN2,multilingual-e5-small,listing_799742853386879073,relevant,0.8565,31.07
+IN2,multilingual-e5-small,listing_836006029898560187,not relevant,0.8476,32.05
+IN2,multilingual-e5-small,listing_857089710802488933,not relevant,0.8283,34.08
+IN2,multilingual-e5-small,listing_862209239532027654,not relevant,0.8302,33.88
+IN2,multilingual-e5-small,listing_871597215141402248,not relevant,0.8571,31.01
+IN2,multilingual-e5-small,listing_875351613648110764,relevant,0.8393,32.94
+IN2,multilingual-e5-small,listing_887387689592535989,not relevant,0.8826,28.05
+IN2,multilingual-e5-small,listing_896945711375879252,not relevant,0.8331,33.58
+IN2,multilingual-e5-small,listing_940362412000793494,not relevant,0.8684,29.73
+IN2,multilingual-e5-small,listing_948337194305555925,not relevant,0.8268,34.22
+IN2,multilingual-e5-small,listing_961386566833223297,not relevant,0.8288,34.03
+IN3,multilingual-e5-small,listing_1015967640034276846,relevant,0.8221,34.7
+IN3,multilingual-e5-small,listing_1035486660891268335,relevant,0.8193,34.99
+IN3,multilingual-e5-small,listing_1056687883636169559,relevant,0.8234,34.57
+IN3,multilingual-e5-small,listing_1116465236063376425,relevant,0.8092,35.98
+IN3,multilingual-e5-small,listing_1120425364181302479,relevant,0.8005,36.82
+IN3,multilingual-e5-small,listing_1194828419403505070,relevant,0.8087,36.04
+IN3,multilingual-e5-small,listing_1210353010497470023,relevant,0.7986,37.0
+IN3,multilingual-e5-small,listing_1281907847537944294,relevant,0.8119,35.72
+IN3,multilingual-e5-small,listing_1304343147739929280,not relevant,0.8256,34.35
+IN3,multilingual-e5-small,listing_1304360460160969012,not relevant,0.8139,35.52
+IN3,multilingual-e5-small,listing_13063786,relevant,0.7925,37.58
+IN3,multilingual-e5-small,listing_13140542,relevant,0.8276,34.15
+IN3,multilingual-e5-small,listing_13263503,relevant,0.866,30.0
+IN3,multilingual-e5-small,listing_13490682,not relevant,0.7982,37.04
+IN3,multilingual-e5-small,listing_13711850,relevant,0.798,37.06
+IN3,multilingual-e5-small,listing_1372316158760245446,not relevant,0.8016,36.72
+IN3,multilingual-e5-small,listing_13865244,relevant,0.8226,34.65
+IN3,multilingual-e5-small,listing_1434770787778055805,relevant,0.804,36.49
+IN3,multilingual-e5-small,listing_14426380,not relevant,0.8189,35.02
+IN3,multilingual-e5-small,listing_1478829153820975719,relevant,0.8209,34.82
+IN3,multilingual-e5-small,listing_1485459520958981038,relevant,0.827,34.2
+IN3,multilingual-e5-small,listing_1533473518026244092,relevant,0.8152,35.39
+IN3,multilingual-e5-small,listing_1544245563281375891,not relevant,0.8232,34.59
+IN3,multilingual-e5-small,listing_15872348,relevant,0.8309,33.81
+IN3,multilingual-e5-small,listing_1587679706379024392,not relevant,0.8058,36.31
+IN3,multilingual-e5-small,listing_1589939608888639964,not relevant,0.8108,35.82
+IN3,multilingual-e5-small,listing_1598024027885200251,relevant,0.8443,32.4
+IN3,multilingual-e5-small,listing_16394442,relevant,0.8068,36.21
+IN3,multilingual-e5-small,listing_16489613,relevant,0.8061,36.28
+IN3,multilingual-e5-small,listing_16591028,relevant,0.8087,36.03
+IN3,multilingual-e5-small,listing_1669468859616806776,not relevant,0.8205,34.86
+IN3,multilingual-e5-small,listing_1674808647935830724,not relevant,0.8177,35.15
+IN3,multilingual-e5-small,listing_1686301408815844925,not relevant,0.8209,34.82
+IN3,multilingual-e5-small,listing_17221186,relevant,0.835,33.38
+IN3,multilingual-e5-small,listing_17566423,relevant,0.8116,35.74
+IN3,multilingual-e5-small,listing_17957696,not relevant,0.8097,35.94
+IN3,multilingual-e5-small,listing_18282281,relevant,0.8075,36.15
+IN3,multilingual-e5-small,listing_19044013,relevant,0.8149,35.42
+IN3,multilingual-e5-small,listing_19157722,relevant,0.7974,37.12
+IN3,multilingual-e5-small,listing_1916892,relevant,0.8104,35.87
+IN3,multilingual-e5-small,listing_1946199,relevant,0.7942,37.42
+IN3,multilingual-e5-small,listing_19485703,relevant,0.7908,37.74
+IN3,multilingual-e5-small,listing_21018147,relevant,0.8387,33.0
+IN3,multilingual-e5-small,listing_22558126,relevant,0.8314,33.76
+IN3,multilingual-e5-small,listing_22584788,relevant,0.7934,37.49
+IN3,multilingual-e5-small,listing_23321232,relevant,0.8232,34.59
+IN3,multilingual-e5-small,listing_23562797,relevant,0.7961,37.24
+IN3,multilingual-e5-small,listing_24372461,relevant,0.8437,32.47
+IN3,multilingual-e5-small,listing_270094,relevant,0.8195,34.97
+IN3,multilingual-e5-small,listing_27569861,not relevant,0.8234,34.57
+IN3,multilingual-e5-small,listing_27804476,relevant,0.8112,35.79
+IN3,multilingual-e5-small,listing_30983637,relevant,0.8495,31.84
+IN3,multilingual-e5-small,listing_31403783,relevant,0.8,36.87
+IN3,multilingual-e5-small,listing_31532485,relevant,0.8391,32.96
+IN3,multilingual-e5-small,listing_31532900,relevant,0.8369,33.19
+IN3,multilingual-e5-small,listing_32938499,relevant,0.8401,32.85
+IN3,multilingual-e5-small,listing_32938926,relevant,0.8436,32.48
+IN3,multilingual-e5-small,listing_32939230,relevant,0.84,32.86
+IN3,multilingual-e5-small,listing_33186628,relevant,0.8012,36.75
+IN3,multilingual-e5-small,listing_33423368,relevant,0.826,34.31
+IN3,multilingual-e5-small,listing_33980720,relevant,0.8067,36.22
+IN3,multilingual-e5-small,listing_349974,not relevant,0.8171,35.21
+IN3,multilingual-e5-small,listing_349975,not relevant,0.8045,36.44
+IN3,multilingual-e5-small,listing_38568880,relevant,0.8354,33.35
+IN3,multilingual-e5-small,listing_38622366,relevant,0.8234,34.57
+IN3,multilingual-e5-small,listing_39941882,relevant,0.8121,35.7
+IN3,multilingual-e5-small,listing_40387781,relevant,0.8314,33.75
+IN3,multilingual-e5-small,listing_41023389,relevant,0.794,37.44
+IN3,multilingual-e5-small,listing_41146720,relevant,0.8347,33.41
+IN3,multilingual-e5-small,listing_41709101,not relevant,0.8045,36.44
+IN3,multilingual-e5-small,listing_42140258,relevant,0.8052,36.37
+IN3,multilingual-e5-small,listing_44305797,relevant,0.8116,35.74
+IN3,multilingual-e5-small,listing_44913530,relevant,0.8193,34.98
+IN3,multilingual-e5-small,listing_50070755,relevant,0.8154,35.37
+IN3,multilingual-e5-small,listing_50076367,relevant,0.8261,34.3
+IN3,multilingual-e5-small,listing_50081358,not relevant,0.8003,36.84
+IN3,multilingual-e5-small,listing_50499326,relevant,0.7978,37.08
+IN3,multilingual-e5-small,listing_50967817,relevant,0.7962,37.24
+IN3,multilingual-e5-small,listing_51533560,not relevant,0.8521,31.56
+IN3,multilingual-e5-small,listing_52481239,relevant,0.8263,34.28
+IN3,multilingual-e5-small,listing_52702354,relevant,0.8018,36.7
+IN3,multilingual-e5-small,listing_53273913,relevant,0.8165,35.26
+IN3,multilingual-e5-small,listing_53858042,relevant,0.8177,35.15
+IN3,multilingual-e5-small,listing_54375490,relevant,0.8138,35.53
+IN3,multilingual-e5-small,listing_562994269051009190,relevant,0.8077,36.13
+IN3,multilingual-e5-small,listing_563538628220052924,relevant,0.8147,35.44
+IN3,multilingual-e5-small,listing_569424779988494391,relevant,0.8379,33.08
+IN3,multilingual-e5-small,listing_5789942,relevant,0.8139,35.52
+IN3,multilingual-e5-small,listing_583047718933004441,relevant,0.7976,37.1
+IN3,multilingual-e5-small,listing_5899881,relevant,0.8228,34.64
+IN3,multilingual-e5-small,listing_627999380062388046,relevant,0.834,33.48
+IN3,multilingual-e5-small,listing_641758673619131862,relevant,0.8148,35.43
+IN3,multilingual-e5-small,listing_643955435181199802,not relevant,0.8446,32.37
+IN3,multilingual-e5-small,listing_659322563220983657,not relevant,0.8262,34.29
+IN3,multilingual-e5-small,listing_688355265196089020,relevant,0.8124,35.67
+IN3,multilingual-e5-small,listing_722989185685741841,relevant,0.8158,35.33
+IN3,multilingual-e5-small,listing_7245058,relevant,0.8252,34.39
+IN3,multilingual-e5-small,listing_7264154,relevant,0.8257,34.34
+IN3,multilingual-e5-small,listing_731778450025812803,relevant,0.8093,35.98
+IN3,multilingual-e5-small,listing_732493983445325405,not relevant,0.8556,31.17
+IN3,multilingual-e5-small,listing_740396596500939084,relevant,0.8116,35.74
+IN3,multilingual-e5-small,listing_748374628133522421,relevant,0.8112,35.79
+IN3,multilingual-e5-small,listing_8096741,relevant,0.7956,37.29
+IN3,multilingual-e5-small,listing_820982820976163409,relevant,0.801,36.77
+IN3,multilingual-e5-small,listing_821045770205294355,relevant,0.8178,35.13
+IN3,multilingual-e5-small,listing_828184404910130602,relevant,0.7979,37.07
+IN3,multilingual-e5-small,listing_866739994173388895,relevant,0.8149,35.42
+IN3,multilingual-e5-small,listing_868163894295620757,relevant,0.8139,35.52
+IN3,multilingual-e5-small,listing_877374043731341788,relevant,0.8163,35.29
+IN3,multilingual-e5-small,listing_895090434550694784,relevant,0.8291,33.99
+IN3,multilingual-e5-small,listing_914426314576182170,not relevant,0.8276,34.14
+IN3,multilingual-e5-small,listing_922182567577621584,relevant,0.7942,37.42
+IN3,multilingual-e5-small,listing_927282917078263349,relevant,0.8034,36.54
+IN3,multilingual-e5-small,listing_928839901953721017,relevant,0.8111,35.8
+IN3,multilingual-e5-small,listing_928841544440766030,relevant,0.8125,35.65
+IN3,multilingual-e5-small,listing_929716718224619092,not relevant,0.7956,37.29
+IN3,multilingual-e5-small,listing_930294342064026577,relevant,0.8111,35.8
+IN3,multilingual-e5-small,listing_994672017435466650,not relevant,0.8049,36.4
+IN4,multilingual-e5-small,listing_1004112381021696229,relevant,0.8288,34.02
+IN4,multilingual-e5-small,listing_1070420910088757116,not relevant,0.8288,34.03
+IN4,multilingual-e5-small,listing_10920573,relevant,0.7769,39.02
+IN4,multilingual-e5-small,listing_1125897046295170166,relevant,0.8353,33.35
+IN4,multilingual-e5-small,listing_11602183,not relevant,0.8192,34.99
+IN4,multilingual-e5-small,listing_1170491276438664125,not relevant,0.8375,33.12
+IN4,multilingual-e5-small,listing_1183938407624049422,relevant,0.8161,35.3
+IN4,multilingual-e5-small,listing_1188967846877049882,not relevant,0.8322,33.67
+IN4,multilingual-e5-small,listing_1202130898560674274,relevant,0.8361,33.26
+IN4,multilingual-e5-small,listing_1212390313723862941,relevant,0.8376,33.11
+IN4,multilingual-e5-small,listing_1223243588427290354,relevant,0.8252,34.39
+IN4,multilingual-e5-small,listing_1223731285751797474,relevant,0.8331,33.58
+IN4,multilingual-e5-small,listing_1239215696233108233,relevant,0.8384,33.03
+IN4,multilingual-e5-small,listing_1257179943450796083,relevant,0.853,31.46
+IN4,multilingual-e5-small,listing_12589469,not relevant,0.822,34.71
+IN4,multilingual-e5-small,listing_12841131,relevant,0.8186,35.06
+IN4,multilingual-e5-small,listing_12846375,relevant,0.8537,31.38
+IN4,multilingual-e5-small,listing_1291329526278297035,relevant,0.841,32.76
+IN4,multilingual-e5-small,listing_13262356,not relevant,0.8221,34.7
+IN4,multilingual-e5-small,listing_1350700779104993671,relevant,0.8616,30.51
+IN4,multilingual-e5-small,listing_1359370318994968755,relevant,0.8296,33.94
+IN4,multilingual-e5-small,listing_1360594946407694685,not relevant,0.8131,35.6
+IN4,multilingual-e5-small,listing_1361420323404118711,not relevant,0.8,36.87
+IN4,multilingual-e5-small,listing_13922847,relevant,0.8338,33.51
+IN4,multilingual-e5-small,listing_13923265,relevant,0.8287,34.03
+IN4,multilingual-e5-small,listing_1394818631697722650,not relevant,0.8241,34.5
+IN4,multilingual-e5-small,listing_14525293,not relevant,0.8002,36.85
+IN4,multilingual-e5-small,listing_1461531072415604756,relevant,0.838,33.07
+IN4,multilingual-e5-small,listing_1475317750167840697,not relevant,0.8352,33.36
+IN4,multilingual-e5-small,listing_1483249994003782022,not relevant,0.8363,33.25
+IN4,multilingual-e5-small,listing_1486101617725575958,relevant,0.8389,32.97
+IN4,multilingual-e5-small,listing_1486183518098755395,relevant,0.8428,32.56
+IN4,multilingual-e5-small,listing_1486217104206829804,relevant,0.844,32.44
+IN4,multilingual-e5-small,listing_1490506704879407547,not relevant,0.8179,35.12
+IN4,multilingual-e5-small,listing_1490608054413072823,not relevant,0.8188,35.04
+IN4,multilingual-e5-small,listing_1490667885406515409,not relevant,0.818,35.11
+IN4,multilingual-e5-small,listing_1536881598579671736,not relevant,0.8223,34.69
+IN4,multilingual-e5-small,listing_1562972968304103900,not relevant,0.8022,36.66
+IN4,multilingual-e5-small,listing_1564304623860916044,not relevant,0.8023,36.65
+IN4,multilingual-e5-small,listing_1564307619435470745,not relevant,0.8083,36.07
+IN4,multilingual-e5-small,listing_1567517911222381221,not relevant,0.8004,36.84
+IN4,multilingual-e5-small,listing_15876871,not relevant,0.8361,33.27
+IN4,multilingual-e5-small,listing_1593423519642511459,not relevant,0.8364,33.24
+IN4,multilingual-e5-small,listing_1594246332788139122,relevant,0.8379,33.08
+IN4,multilingual-e5-small,listing_1597004098196347143,relevant,0.8508,31.7
+IN4,multilingual-e5-small,listing_1598456889029394021,relevant,0.8107,35.84
+IN4,multilingual-e5-small,listing_1622493083883683950,relevant,0.8444,32.39
+IN4,multilingual-e5-small,listing_1622537989871629333,not relevant,0.839,32.97
+IN4,multilingual-e5-small,listing_1623088220353458201,not relevant,0.8234,34.58
+IN4,multilingual-e5-small,listing_1623090570814322287,not relevant,0.8269,34.22
+IN4,multilingual-e5-small,listing_1623094825654558869,not relevant,0.8326,33.64
+IN4,multilingual-e5-small,listing_1623096049020375961,not relevant,0.8308,33.82
+IN4,multilingual-e5-small,listing_1628163500055967150,relevant,0.7615,40.4
+IN4,multilingual-e5-small,listing_1639801390016561234,not relevant,0.8282,34.08
+IN4,multilingual-e5-small,listing_1649359675647053747,not relevant,0.8262,34.29
+IN4,multilingual-e5-small,listing_1657925263487637419,relevant,0.8146,35.45
+IN4,multilingual-e5-small,listing_1684718303505525413,not relevant,0.834,33.49
+IN4,multilingual-e5-small,listing_16851699,relevant,0.8195,34.97
+IN4,multilingual-e5-small,listing_16903246,not relevant,0.8402,32.84
+IN4,multilingual-e5-small,listing_1690674668225677853,relevant,0.8441,32.42
+IN4,multilingual-e5-small,listing_1697927986045771580,relevant,0.8322,33.67
+IN4,multilingual-e5-small,listing_18047870,relevant,0.8354,33.34
+IN4,multilingual-e5-small,listing_19823078,not relevant,0.8385,33.02
+IN4,multilingual-e5-small,listing_19890107,not relevant,0.8107,35.84
+IN4,multilingual-e5-small,listing_21957278,relevant,0.8061,36.28
+IN4,multilingual-e5-small,listing_22408968,not relevant,0.8203,34.89
+IN4,multilingual-e5-small,listing_24055006,relevant,0.8338,33.5
+IN4,multilingual-e5-small,listing_25183904,not relevant,0.8306,33.84
+IN4,multilingual-e5-small,listing_26730732,not relevant,0.8038,36.5
+IN4,multilingual-e5-small,listing_2675556,not relevant,0.8321,33.68
+IN4,multilingual-e5-small,listing_26796832,relevant,0.8383,33.04
+IN4,multilingual-e5-small,listing_27400260,relevant,0.8503,31.76
+IN4,multilingual-e5-small,listing_2759584,not relevant,0.8474,32.07
+IN4,multilingual-e5-small,listing_27804476,relevant,0.8141,35.5
+IN4,multilingual-e5-small,listing_27833903,relevant,0.8084,36.06
+IN4,multilingual-e5-small,listing_27923567,not relevant,0.8084,36.06
+IN4,multilingual-e5-small,listing_28711915,relevant,0.8563,31.1
+IN4,multilingual-e5-small,listing_28784389,relevant,0.8303,33.87
+IN4,multilingual-e5-small,listing_2972233,not relevant,0.8517,31.6
+IN4,multilingual-e5-small,listing_29776695,not relevant,0.8261,34.3
+IN4,multilingual-e5-small,listing_30084620,relevant,0.8622,30.44
+IN4,multilingual-e5-small,listing_3071513,relevant,0.8125,35.66
+IN4,multilingual-e5-small,listing_32471746,relevant,0.8028,36.6
+IN4,multilingual-e5-small,listing_32559645,relevant,0.8521,31.56
+IN4,multilingual-e5-small,listing_32606915,relevant,0.8159,35.32
+IN4,multilingual-e5-small,listing_32803357,not relevant,0.8184,35.08
+IN4,multilingual-e5-small,listing_33186628,not relevant,0.8173,35.19
+IN4,multilingual-e5-small,listing_3329105,not relevant,0.832,33.69
+IN4,multilingual-e5-small,listing_37929165,not relevant,0.8447,32.36
+IN4,multilingual-e5-small,listing_39604450,relevant,0.8417,32.68
+IN4,multilingual-e5-small,listing_42107050,relevant,0.8173,35.19
+IN4,multilingual-e5-small,listing_42799434,relevant,0.8413,32.73
+IN4,multilingual-e5-small,listing_42802829,relevant,0.8212,34.8
+IN4,multilingual-e5-small,listing_428785,relevant,0.8547,31.28
+IN4,multilingual-e5-small,listing_43306893,relevant,0.8251,34.4
+IN4,multilingual-e5-small,listing_44152163,relevant,0.8374,33.14
+IN4,multilingual-e5-small,listing_45152376,relevant,0.8516,31.61
+IN4,multilingual-e5-small,listing_48484379,not relevant,0.8277,34.14
+IN4,multilingual-e5-small,listing_50325102,not relevant,0.8112,35.78
+IN4,multilingual-e5-small,listing_50678730,relevant,0.8329,33.6
+IN4,multilingual-e5-small,listing_51032255,not relevant,0.8139,35.52
+IN4,multilingual-e5-small,listing_51712697,not relevant,0.8153,35.38
+IN4,multilingual-e5-small,listing_52149510,not relevant,0.8171,35.21
+IN4,multilingual-e5-small,listing_52685465,relevant,0.813,35.61
+IN4,multilingual-e5-small,listing_53381294,relevant,0.8404,32.81
+IN4,multilingual-e5-small,listing_54264707,relevant,0.8331,33.58
+IN4,multilingual-e5-small,listing_5523392,not relevant,0.8126,35.64
+IN4,multilingual-e5-small,listing_553492,not relevant,0.8311,33.79
+IN4,multilingual-e5-small,listing_579567315713063847,relevant,0.8512,31.65
+IN4,multilingual-e5-small,listing_589160135588260320,relevant,0.8317,33.73
+IN4,multilingual-e5-small,listing_5943793,not relevant,0.8282,34.08
+IN4,multilingual-e5-small,listing_597638845600712801,not relevant,0.8355,33.33
+IN4,multilingual-e5-small,listing_608518089561127535,relevant,0.8576,30.95
+IN4,multilingual-e5-small,listing_611739726005265547,relevant,0.8325,33.64
+IN4,multilingual-e5-small,listing_619755,not relevant,0.8247,34.44
+IN4,multilingual-e5-small,listing_621433122107192175,relevant,0.8297,33.94
+IN4,multilingual-e5-small,listing_648404777518416532,relevant,0.8508,31.7
+IN4,multilingual-e5-small,listing_659470222378280000,relevant,0.8458,32.24
+IN4,multilingual-e5-small,listing_678954023743222665,not relevant,0.8145,35.46
+IN4,multilingual-e5-small,listing_691479,not relevant,0.8156,35.36
+IN4,multilingual-e5-small,listing_705929775929615154,relevant,0.8217,34.75
+IN4,multilingual-e5-small,listing_7257994,relevant,0.8303,33.87
+IN4,multilingual-e5-small,listing_735563397269539293,relevant,0.8356,33.32
+IN4,multilingual-e5-small,listing_7492356,not relevant,0.8001,36.86
+IN4,multilingual-e5-small,listing_753472654989120840,relevant,0.8339,33.5
+IN4,multilingual-e5-small,listing_760499,relevant,0.8274,34.17
+IN4,multilingual-e5-small,listing_762813684093708529,not relevant,0.8276,34.15
+IN4,multilingual-e5-small,listing_762958909469543480,not relevant,0.8227,34.65
+IN4,multilingual-e5-small,listing_763118883032907446,not relevant,0.8224,34.67
+IN4,multilingual-e5-small,listing_7687900,not relevant,0.801,36.77
+IN4,multilingual-e5-small,listing_802114826393812900,not relevant,0.8387,32.99
+IN4,multilingual-e5-small,listing_8188977,relevant,0.8423,32.62
+IN4,multilingual-e5-small,listing_826566294300627518,relevant,0.8224,34.67
+IN4,multilingual-e5-small,listing_830918206619275391,not relevant,0.823,34.61
+IN4,multilingual-e5-small,listing_84599,relevant,0.8303,33.87
+IN4,multilingual-e5-small,listing_846307524088312447,relevant,0.8346,33.42
+IN4,multilingual-e5-small,listing_945459712062326868,relevant,0.8269,34.22
+IN4,multilingual-e5-small,listing_954611908241291758,not relevant,0.8221,34.71
+IN4,multilingual-e5-small,listing_9858970,relevant,0.8496,31.83
+IN1,all-MiniLM-L6-v2,listing_1005822784173733202,relevant,0.4834,61.09
+IN1,all-MiniLM-L6-v2,listing_1061019695635118865,relevant,0.5659,55.54
+IN1,all-MiniLM-L6-v2,listing_1069081366546857815,relevant,0.5928,53.64
+IN1,all-MiniLM-L6-v2,listing_1072346414028046071,not relevant,0.5504,56.61
+IN1,all-MiniLM-L6-v2,listing_1120133192161892590,not relevant,0.5869,54.06
+IN1,all-MiniLM-L6-v2,listing_1153057606818342481,relevant,0.5805,54.51
+IN1,all-MiniLM-L6-v2,listing_1153069501034139775,relevant,0.6921,46.2
+IN1,all-MiniLM-L6-v2,listing_1153081913811660646,not relevant,0.6033,52.89
+IN1,all-MiniLM-L6-v2,listing_1208678505490670502,relevant,0.5561,56.21
+IN1,all-MiniLM-L6-v2,listing_12182435,not relevant,0.4806,61.28
+IN1,all-MiniLM-L6-v2,listing_12379322,relevant,0.5948,53.5
+IN1,all-MiniLM-L6-v2,listing_1249266572966958374,relevant,0.5493,56.68
+IN1,all-MiniLM-L6-v2,listing_1254333440844625895,not relevant,0.5112,59.25
+IN1,all-MiniLM-L6-v2,listing_12602102,not relevant,0.3808,67.62
+IN1,all-MiniLM-L6-v2,listing_1265898335817695366,not relevant,0.4642,62.34
+IN1,all-MiniLM-L6-v2,listing_1308134383177214884,relevant,0.549,56.7
+IN1,all-MiniLM-L6-v2,listing_1328429224019049431,relevant,0.4302,64.52
+IN1,all-MiniLM-L6-v2,listing_1395001067751010547,relevant,0.5013,59.92
+IN1,all-MiniLM-L6-v2,listing_1399838635245658837,relevant,0.5179,58.81
+IN1,all-MiniLM-L6-v2,listing_1444063239704025010,not relevant,0.4252,64.84
+IN1,all-MiniLM-L6-v2,listing_1463678236450206648,relevant,0.3719,68.17
+IN1,all-MiniLM-L6-v2,listing_1471625041307476212,relevant,0.6409,50.14
+IN1,all-MiniLM-L6-v2,listing_1488293179654975192,not relevant,0.3014,72.46
+IN1,all-MiniLM-L6-v2,listing_1498590679068280902,relevant,0.4634,62.4
+IN1,all-MiniLM-L6-v2,listing_1507062881261076731,not relevant,0.6443,49.89
+IN1,all-MiniLM-L6-v2,listing_1516547156071616535,relevant,0.564,55.67
+IN1,all-MiniLM-L6-v2,listing_1531919604534270324,relevant,0.5197,58.69
+IN1,all-MiniLM-L6-v2,listing_1532608780675295379,relevant,0.6009,53.06
+IN1,all-MiniLM-L6-v2,listing_1552216986677414207,relevant,0.5541,56.35
+IN1,all-MiniLM-L6-v2,listing_1584658815136393471,relevant,0.5261,58.26
+IN1,all-MiniLM-L6-v2,listing_1586354177862454997,relevant,0.5295,58.03
+IN1,all-MiniLM-L6-v2,listing_1587291879096332802,relevant,0.6056,52.72
+IN1,all-MiniLM-L6-v2,listing_1592640456514764305,not relevant,0.5933,53.61
+IN1,all-MiniLM-L6-v2,listing_1609488426688011018,relevant,0.5502,56.62
+IN1,all-MiniLM-L6-v2,listing_1628138534898999191,relevant,0.5179,58.81
+IN1,all-MiniLM-L6-v2,listing_1642081365417669393,not relevant,0.5878,54.0
+IN1,all-MiniLM-L6-v2,listing_1652825849870239204,not relevant,0.5492,56.69
+IN1,all-MiniLM-L6-v2,listing_1677606677963771317,not relevant,0.5227,58.49
+IN1,all-MiniLM-L6-v2,listing_1683364851462820107,relevant,0.4947,60.35
+IN1,all-MiniLM-L6-v2,listing_17956449,relevant,0.5493,56.68
+IN1,all-MiniLM-L6-v2,listing_17961827,relevant,0.5177,58.82
+IN1,all-MiniLM-L6-v2,listing_17961987,relevant,0.5461,56.9
+IN1,all-MiniLM-L6-v2,listing_18004901,relevant,0.4731,61.76
+IN1,all-MiniLM-L6-v2,listing_18055064,not relevant,0.5067,59.56
+IN1,all-MiniLM-L6-v2,listing_18787684,relevant,0.6218,51.55
+IN1,all-MiniLM-L6-v2,listing_18983819,relevant,0.6063,52.68
+IN1,all-MiniLM-L6-v2,listing_19076192,not relevant,0.5221,58.52
+IN1,all-MiniLM-L6-v2,listing_19083583,not relevant,0.6218,51.55
+IN1,all-MiniLM-L6-v2,listing_191005,not relevant,0.6022,52.97
+IN1,all-MiniLM-L6-v2,listing_19736007,relevant,0.5818,54.43
+IN1,all-MiniLM-L6-v2,listing_19736281,not relevant,0.558,56.08
+IN1,all-MiniLM-L6-v2,listing_19736926,relevant,0.5674,55.43
+IN1,all-MiniLM-L6-v2,listing_20437357,relevant,0.5552,56.28
+IN1,all-MiniLM-L6-v2,listing_20599047,relevant,0.6103,52.39
+IN1,all-MiniLM-L6-v2,listing_21883965,not relevant,0.5824,54.38
+IN1,all-MiniLM-L6-v2,listing_23015465,relevant,0.5801,54.55
+IN1,all-MiniLM-L6-v2,listing_23288019,relevant,0.4911,60.59
+IN1,all-MiniLM-L6-v2,listing_23303747,relevant,0.5553,56.27
+IN1,all-MiniLM-L6-v2,listing_23608437,not relevant,0.5003,59.98
+IN1,all-MiniLM-L6-v2,listing_23746850,relevant,0.4948,60.34
+IN1,all-MiniLM-L6-v2,listing_23993545,relevant,0.6011,53.05
+IN1,all-MiniLM-L6-v2,listing_26767718,not relevant,0.5996,53.16
+IN1,all-MiniLM-L6-v2,listing_26994970,relevant,0.5061,59.59
+IN1,all-MiniLM-L6-v2,listing_2707363,relevant,0.652,49.31
+IN1,all-MiniLM-L6-v2,listing_27868885,relevant,0.3748,67.99
+IN1,all-MiniLM-L6-v2,listing_27953392,not relevant,0.5711,55.18
+IN1,all-MiniLM-L6-v2,listing_28283531,not relevant,0.475,61.64
+IN1,all-MiniLM-L6-v2,listing_29024911,relevant,0.5959,53.42
+IN1,all-MiniLM-L6-v2,listing_29568690,relevant,0.5811,54.47
+IN1,all-MiniLM-L6-v2,listing_30193468,relevant,0.5526,56.45
+IN1,all-MiniLM-L6-v2,listing_30198996,relevant,0.5438,57.06
+IN1,all-MiniLM-L6-v2,listing_30425704,relevant,0.5785,54.65
+IN1,all-MiniLM-L6-v2,listing_30445243,relevant,0.5217,58.56
+IN1,all-MiniLM-L6-v2,listing_31332452,relevant,0.4268,64.74
+IN1,all-MiniLM-L6-v2,listing_33428847,relevant,0.4886,60.75
+IN1,all-MiniLM-L6-v2,listing_33830865,relevant,0.5691,55.31
+IN1,all-MiniLM-L6-v2,listing_3468335,relevant,0.6177,51.85
+IN1,all-MiniLM-L6-v2,listing_38040155,relevant,0.4955,60.3
+IN1,all-MiniLM-L6-v2,listing_39404678,not relevant,0.5222,58.52
+IN1,all-MiniLM-L6-v2,listing_41006692,relevant,0.4433,63.68
+IN1,all-MiniLM-L6-v2,listing_41073219,not relevant,0.537,57.52
+IN1,all-MiniLM-L6-v2,listing_43101269,relevant,0.5169,58.88
+IN1,all-MiniLM-L6-v2,listing_44962110,not relevant,0.437,64.09
+IN1,all-MiniLM-L6-v2,listing_45204730,relevant,0.6343,50.63
+IN1,all-MiniLM-L6-v2,listing_48844173,relevant,0.5944,53.53
+IN1,all-MiniLM-L6-v2,listing_49195735,relevant,0.53,57.99
+IN1,all-MiniLM-L6-v2,listing_50125411,not relevant,0.3764,67.89
+IN1,all-MiniLM-L6-v2,listing_50976052,relevant,0.592,53.7
+IN1,all-MiniLM-L6-v2,listing_51442778,relevant,0.3997,66.44
+IN1,all-MiniLM-L6-v2,listing_52261530,relevant,0.5393,57.37
+IN1,all-MiniLM-L6-v2,listing_53164511,relevant,0.6383,50.33
+IN1,all-MiniLM-L6-v2,listing_54271429,not relevant,0.6338,50.67
+IN1,all-MiniLM-L6-v2,listing_54275335,not relevant,0.5197,58.69
+IN1,all-MiniLM-L6-v2,listing_54275944,relevant,0.5469,56.85
+IN1,all-MiniLM-L6-v2,listing_54286490,not relevant,0.4917,60.55
+IN1,all-MiniLM-L6-v2,listing_552581000630522907,relevant,0.5262,58.25
+IN1,all-MiniLM-L6-v2,listing_573900929484567398,not relevant,0.4965,60.23
+IN1,all-MiniLM-L6-v2,listing_575205165897437855,not relevant,0.5293,58.04
+IN1,all-MiniLM-L6-v2,listing_575223691487222512,not relevant,0.5229,58.47
+IN1,all-MiniLM-L6-v2,listing_575238789874395331,not relevant,0.5804,54.52
+IN1,all-MiniLM-L6-v2,listing_575245127137297096,not relevant,0.5385,57.42
+IN1,all-MiniLM-L6-v2,listing_584412356429879866,relevant,0.5088,59.42
+IN1,all-MiniLM-L6-v2,listing_621618477672156333,not relevant,0.4703,61.95
+IN1,all-MiniLM-L6-v2,listing_623784317996413864,relevant,0.5416,57.21
+IN1,all-MiniLM-L6-v2,listing_623784467380583491,relevant,0.5354,57.63
+IN1,all-MiniLM-L6-v2,listing_671483179276171943,relevant,0.5741,54.97
+IN1,all-MiniLM-L6-v2,listing_675482355213625311,relevant,0.5757,54.85
+IN1,all-MiniLM-L6-v2,listing_6808963,relevant,0.5961,53.41
+IN1,all-MiniLM-L6-v2,listing_7034877,not relevant,0.2337,76.48
+IN1,all-MiniLM-L6-v2,listing_7081043,not relevant,0.4303,64.51
+IN1,all-MiniLM-L6-v2,listing_7543359,relevant,0.6427,50.01
+IN1,all-MiniLM-L6-v2,listing_7570673,relevant,0.625,51.31
+IN1,all-MiniLM-L6-v2,listing_7581958,not relevant,0.6668,48.18
+IN1,all-MiniLM-L6-v2,listing_7586377,relevant,0.6573,48.9
+IN1,all-MiniLM-L6-v2,listing_761588352487398656,not relevant,0.5448,56.99
+IN1,all-MiniLM-L6-v2,listing_891740213576401512,relevant,0.5224,58.51
+IN1,all-MiniLM-L6-v2,listing_896950458417921757,not relevant,0.5509,56.57
+IN1,all-MiniLM-L6-v2,listing_961522568149557533,relevant,0.508,59.47
+IN1,all-MiniLM-L6-v2,listing_967298033376446733,relevant,0.4525,63.1
+IN1,all-MiniLM-L6-v2,listing_997074620111105661,not relevant,0.4529,63.07
+IN2,all-MiniLM-L6-v2,listing_1003702017200608075,not relevant,0.4358,64.16
+IN2,all-MiniLM-L6-v2,listing_1013643647498884537,relevant,0.3221,71.21
+IN2,all-MiniLM-L6-v2,listing_1065031161310594411,not relevant,0.7305,43.07
+IN2,all-MiniLM-L6-v2,listing_1067391236287365408,relevant,0.3824,67.52
+IN2,all-MiniLM-L6-v2,listing_10740124,not relevant,0.5367,57.54
+IN2,all-MiniLM-L6-v2,listing_1085440218126619535,not relevant,0.2781,73.85
+IN2,all-MiniLM-L6-v2,listing_10880059,relevant,0.4434,63.68
+IN2,all-MiniLM-L6-v2,listing_1089200961790740510,not relevant,0.5576,56.11
+IN2,all-MiniLM-L6-v2,listing_1119377781452203690,not relevant,0.5831,54.33
+IN2,all-MiniLM-L6-v2,listing_1127444366214007500,not relevant,0.4332,64.33
+IN2,all-MiniLM-L6-v2,listing_11487717,relevant,0.4285,64.63
+IN2,all-MiniLM-L6-v2,listing_11696835,relevant,0.2911,73.07
+IN2,all-MiniLM-L6-v2,listing_11815076,not relevant,0.4943,60.38
+IN2,all-MiniLM-L6-v2,listing_1211792225975636736,relevant,0.3521,69.38
+IN2,all-MiniLM-L6-v2,listing_1258603801568811808,not relevant,0.479,61.38
+IN2,all-MiniLM-L6-v2,listing_1268779477477792605,relevant,0.3888,67.12
+IN2,all-MiniLM-L6-v2,listing_1336229379503867217,not relevant,0.4417,63.79
+IN2,all-MiniLM-L6-v2,listing_1374508298610446284,not relevant,0.5495,56.67
+IN2,all-MiniLM-L6-v2,listing_1412189163519870276,not relevant,0.5179,58.81
+IN2,all-MiniLM-L6-v2,listing_1421108442610549116,not relevant,0.3298,70.75
+IN2,all-MiniLM-L6-v2,listing_1425929509941550738,not relevant,0.2917,73.04
+IN2,all-MiniLM-L6-v2,listing_1444210863893117619,not relevant,0.3923,66.9
+IN2,all-MiniLM-L6-v2,listing_14486249,relevant,0.5815,54.45
+IN2,all-MiniLM-L6-v2,listing_1450586812323552580,not relevant,0.3624,68.75
+IN2,all-MiniLM-L6-v2,listing_1455048241798581007,not relevant,0.4103,65.78
+IN2,all-MiniLM-L6-v2,listing_14624942,not relevant,0.5521,56.49
+IN2,all-MiniLM-L6-v2,listing_1490344254203055566,not relevant,0.5504,56.6
+IN2,all-MiniLM-L6-v2,listing_1491749127384895607,not relevant,0.5854,54.17
+IN2,all-MiniLM-L6-v2,listing_1497107029876213691,not relevant,0.4976,60.16
+IN2,all-MiniLM-L6-v2,listing_1529149672916397180,not relevant,0.5872,54.04
+IN2,all-MiniLM-L6-v2,listing_15350482,not relevant,0.456,62.87
+IN2,all-MiniLM-L6-v2,listing_1603758223602032223,not relevant,0.4767,61.53
+IN2,all-MiniLM-L6-v2,listing_1608007804002201739,not relevant,0.4476,63.41
+IN2,all-MiniLM-L6-v2,listing_1616873714794754890,not relevant,0.6079,52.56
+IN2,all-MiniLM-L6-v2,listing_1629106389586915694,not relevant,0.4871,60.85
+IN2,all-MiniLM-L6-v2,listing_1630362252805002156,not relevant,0.3712,68.21
+IN2,all-MiniLM-L6-v2,listing_1631129487312404734,relevant,0.4468,63.46
+IN2,all-MiniLM-L6-v2,listing_1641185908574230661,not relevant,0.6705,47.89
+IN2,all-MiniLM-L6-v2,listing_1653006976344686670,not relevant,0.3029,72.37
+IN2,all-MiniLM-L6-v2,listing_1670302978259368106,relevant,0.5092,59.39
+IN2,all-MiniLM-L6-v2,listing_1683486075555725586,not relevant,0.5466,56.87
+IN2,all-MiniLM-L6-v2,listing_1697195906535182157,not relevant,0.5963,53.39
+IN2,all-MiniLM-L6-v2,listing_16992128,relevant,0.5082,59.46
+IN2,all-MiniLM-L6-v2,listing_17038782,not relevant,0.3425,69.97
+IN2,all-MiniLM-L6-v2,listing_17206907,relevant,0.512,59.2
+IN2,all-MiniLM-L6-v2,listing_17621266,relevant,0.3981,66.54
+IN2,all-MiniLM-L6-v2,listing_17788361,not relevant,0.6145,52.09
+IN2,all-MiniLM-L6-v2,listing_17842162,not relevant,0.6661,48.23
+IN2,all-MiniLM-L6-v2,listing_18544293,not relevant,0.6079,52.56
+IN2,all-MiniLM-L6-v2,listing_19187878,not relevant,0.4672,62.15
+IN2,all-MiniLM-L6-v2,listing_19268772,relevant,0.6598,48.72
+IN2,all-MiniLM-L6-v2,listing_19601941,not relevant,0.4491,63.32
+IN2,all-MiniLM-L6-v2,listing_19636220,not relevant,0.4901,60.65
+IN2,all-MiniLM-L6-v2,listing_19641654,not relevant,0.5689,55.32
+IN2,all-MiniLM-L6-v2,listing_19718646,relevant,0.3288,70.81
+IN2,all-MiniLM-L6-v2,listing_2055113,relevant,0.4296,64.55
+IN2,all-MiniLM-L6-v2,listing_21557185,not relevant,0.3186,71.42
+IN2,all-MiniLM-L6-v2,listing_23068089,not relevant,0.6018,53.0
+IN2,all-MiniLM-L6-v2,listing_23135015,relevant,0.3603,68.88
+IN2,all-MiniLM-L6-v2,listing_23233446,relevant,0.5268,58.21
+IN2,all-MiniLM-L6-v2,listing_2419436,relevant,0.4149,65.49
+IN2,all-MiniLM-L6-v2,listing_24730772,not relevant,0.5366,57.55
+IN2,all-MiniLM-L6-v2,listing_26057651,relevant,0.5006,59.96
+IN2,all-MiniLM-L6-v2,listing_26190946,not relevant,0.4713,61.88
+IN2,all-MiniLM-L6-v2,listing_26198864,not relevant,0.5019,59.87
+IN2,all-MiniLM-L6-v2,listing_27157799,relevant,0.4199,65.17
+IN2,all-MiniLM-L6-v2,listing_27193971,not relevant,0.4547,62.95
+IN2,all-MiniLM-L6-v2,listing_27247881,not relevant,0.5028,59.82
+IN2,all-MiniLM-L6-v2,listing_27270717,relevant,0.3965,66.64
+IN2,all-MiniLM-L6-v2,listing_27324622,not relevant,0.3825,67.51
+IN2,all-MiniLM-L6-v2,listing_27330646,relevant,0.5142,59.06
+IN2,all-MiniLM-L6-v2,listing_27820673,not relevant,0.6767,47.42
+IN2,all-MiniLM-L6-v2,listing_29070203,not relevant,0.6408,50.15
+IN2,all-MiniLM-L6-v2,listing_30553226,not relevant,0.5403,57.29
+IN2,all-MiniLM-L6-v2,listing_32355445,not relevant,0.6177,51.85
+IN2,all-MiniLM-L6-v2,listing_32855174,relevant,0.649,49.54
+IN2,all-MiniLM-L6-v2,listing_32894948,relevant,0.6133,52.17
+IN2,all-MiniLM-L6-v2,listing_33097538,relevant,0.3313,70.65
+IN2,all-MiniLM-L6-v2,listing_34082020,relevant,0.49,60.66
+IN2,all-MiniLM-L6-v2,listing_34110140,not relevant,0.6032,52.9
+IN2,all-MiniLM-L6-v2,listing_35768796,not relevant,0.48,61.32
+IN2,all-MiniLM-L6-v2,listing_35994903,not relevant,0.5577,56.1
+IN2,all-MiniLM-L6-v2,listing_36034926,relevant,0.4171,65.35
+IN2,all-MiniLM-L6-v2,listing_36075401,relevant,0.5239,58.41
+IN2,all-MiniLM-L6-v2,listing_37960125,relevant,0.5205,58.64
+IN2,all-MiniLM-L6-v2,listing_41001373,relevant,0.3517,69.41
+IN2,all-MiniLM-L6-v2,listing_43108649,not relevant,0.4056,66.07
+IN2,all-MiniLM-L6-v2,listing_43728728,not relevant,0.5318,57.88
+IN2,all-MiniLM-L6-v2,listing_4385270,not relevant,0.5083,59.45
+IN2,all-MiniLM-L6-v2,listing_44135096,not relevant,0.5713,55.16
+IN2,all-MiniLM-L6-v2,listing_44199468,not relevant,0.6336,50.68
+IN2,all-MiniLM-L6-v2,listing_44202109,not relevant,0.5636,55.69
+IN2,all-MiniLM-L6-v2,listing_45168894,relevant,0.4464,63.48
+IN2,all-MiniLM-L6-v2,listing_45777973,relevant,0.589,53.91
+IN2,all-MiniLM-L6-v2,listing_47529034,not relevant,0.6273,51.15
+IN2,all-MiniLM-L6-v2,listing_48711358,not relevant,0.3106,71.91
+IN2,all-MiniLM-L6-v2,listing_49481461,not relevant,0.5374,57.5
+IN2,all-MiniLM-L6-v2,listing_49946997,not relevant,0.4438,63.65
+IN2,all-MiniLM-L6-v2,listing_52696404,relevant,0.2938,72.91
+IN2,all-MiniLM-L6-v2,listing_5344178,not relevant,0.2799,73.74
+IN2,all-MiniLM-L6-v2,listing_53838527,relevant,0.5776,54.72
+IN2,all-MiniLM-L6-v2,listing_53893108,not relevant,0.5858,54.14
+IN2,all-MiniLM-L6-v2,listing_53907006,not relevant,0.3949,66.74
+IN2,all-MiniLM-L6-v2,listing_547502,relevant,0.4053,66.09
+IN2,all-MiniLM-L6-v2,listing_568718004839473733,relevant,0.3681,68.4
+IN2,all-MiniLM-L6-v2,listing_579428009045893651,not relevant,0.4179,65.3
+IN2,all-MiniLM-L6-v2,listing_581659185780195939,not relevant,0.6136,52.15
+IN2,all-MiniLM-L6-v2,listing_6099426,not relevant,0.3189,71.4
+IN2,all-MiniLM-L6-v2,listing_619354998862049574,not relevant,0.6173,51.88
+IN2,all-MiniLM-L6-v2,listing_620103255279839673,relevant,0.4306,64.5
+IN2,all-MiniLM-L6-v2,listing_6332920,not relevant,0.459,62.68
+IN2,all-MiniLM-L6-v2,listing_637423608481355961,relevant,0.4299,64.54
+IN2,all-MiniLM-L6-v2,listing_640380253492386496,relevant,0.4858,60.93
+IN2,all-MiniLM-L6-v2,listing_660733726594768244,not relevant,0.3935,66.83
+IN2,all-MiniLM-L6-v2,listing_662751929966310337,relevant,0.4856,60.95
+IN2,all-MiniLM-L6-v2,listing_684011433694653669,not relevant,0.5229,58.47
+IN2,all-MiniLM-L6-v2,listing_684449202340521231,not relevant,0.3833,67.46
+IN2,all-MiniLM-L6-v2,listing_685548539124783490,not relevant,0.5989,53.21
+IN2,all-MiniLM-L6-v2,listing_686191289637466313,relevant,0.6023,52.97
+IN2,all-MiniLM-L6-v2,listing_693186675574388598,relevant,0.3809,67.61
+IN2,all-MiniLM-L6-v2,listing_703640953344388331,not relevant,0.6287,51.04
+IN2,all-MiniLM-L6-v2,listing_7139170,not relevant,0.7048,45.19
+IN2,all-MiniLM-L6-v2,listing_722420551083084547,relevant,0.4278,64.67
+IN2,all-MiniLM-L6-v2,listing_725260025110868933,not relevant,0.3739,68.04
+IN2,all-MiniLM-L6-v2,listing_761546522943443412,not relevant,0.4194,65.2
+IN2,all-MiniLM-L6-v2,listing_7782467,not relevant,0.5128,59.15
+IN2,all-MiniLM-L6-v2,listing_783880251634049038,not relevant,0.4837,61.07
+IN2,all-MiniLM-L6-v2,listing_799742853386879073,relevant,0.4943,60.38
+IN2,all-MiniLM-L6-v2,listing_836006029898560187,not relevant,0.4926,60.49
+IN2,all-MiniLM-L6-v2,listing_857089710802488933,not relevant,0.2945,72.87
+IN2,all-MiniLM-L6-v2,listing_862209239532027654,not relevant,0.5608,55.89
+IN2,all-MiniLM-L6-v2,listing_871597215141402248,not relevant,0.3056,72.21
+IN2,all-MiniLM-L6-v2,listing_875351613648110764,relevant,0.5179,58.81
+IN2,all-MiniLM-L6-v2,listing_887387689592535989,not relevant,0.698,45.74
+IN2,all-MiniLM-L6-v2,listing_896945711375879252,not relevant,0.4736,61.73
+IN2,all-MiniLM-L6-v2,listing_940362412000793494,not relevant,0.6105,52.37
+IN2,all-MiniLM-L6-v2,listing_948337194305555925,not relevant,0.3733,68.08
+IN2,all-MiniLM-L6-v2,listing_961386566833223297,not relevant,0.3259,70.98
+IN3,all-MiniLM-L6-v2,listing_1015967640034276846,relevant,0.1509,81.32
+IN3,all-MiniLM-L6-v2,listing_1035486660891268335,relevant,0.202,78.35
+IN3,all-MiniLM-L6-v2,listing_1056687883636169559,relevant,0.1882,79.15
+IN3,all-MiniLM-L6-v2,listing_1116465236063376425,relevant,0.1828,79.46
+IN3,all-MiniLM-L6-v2,listing_1120425364181302479,relevant,0.1236,82.9
+IN3,all-MiniLM-L6-v2,listing_1194828419403505070,relevant,0.208,78.0
+IN3,all-MiniLM-L6-v2,listing_1210353010497470023,relevant,0.1254,82.8
+IN3,all-MiniLM-L6-v2,listing_1281907847537944294,relevant,0.1685,80.3
+IN3,all-MiniLM-L6-v2,listing_1304343147739929280,not relevant,0.1994,78.5
+IN3,all-MiniLM-L6-v2,listing_1304360460160969012,not relevant,0.2835,73.53
+IN3,all-MiniLM-L6-v2,listing_13063786,relevant,0.1276,82.67
+IN3,all-MiniLM-L6-v2,listing_13140542,relevant,0.1993,78.5
+IN3,all-MiniLM-L6-v2,listing_13263503,relevant,0.2517,75.42
+IN3,all-MiniLM-L6-v2,listing_13490682,not relevant,0.2063,78.09
+IN3,all-MiniLM-L6-v2,listing_13711850,relevant,0.1008,84.22
+IN3,all-MiniLM-L6-v2,listing_1372316158760245446,not relevant,0.1242,82.87
+IN3,all-MiniLM-L6-v2,listing_13865244,relevant,0.1869,79.23
+IN3,all-MiniLM-L6-v2,listing_1434770787778055805,relevant,0.1495,81.4
+IN3,all-MiniLM-L6-v2,listing_14426380,not relevant,0.1392,82.0
+IN3,all-MiniLM-L6-v2,listing_1478829153820975719,relevant,0.2292,76.75
+IN3,all-MiniLM-L6-v2,listing_1485459520958981038,relevant,0.1604,80.77
+IN3,all-MiniLM-L6-v2,listing_1533473518026244092,relevant,0.1369,82.13
+IN3,all-MiniLM-L6-v2,listing_1544245563281375891,not relevant,0.2772,73.91
+IN3,all-MiniLM-L6-v2,listing_15872348,relevant,0.156,81.03
+IN3,all-MiniLM-L6-v2,listing_1587679706379024392,not relevant,0.192,78.93
+IN3,all-MiniLM-L6-v2,listing_1589939608888639964,not relevant,0.1686,80.29
+IN3,all-MiniLM-L6-v2,listing_1598024027885200251,relevant,0.278,73.86
+IN3,all-MiniLM-L6-v2,listing_16394442,relevant,0.1305,82.5
+IN3,all-MiniLM-L6-v2,listing_16489613,relevant,0.1612,80.72
+IN3,all-MiniLM-L6-v2,listing_16591028,relevant,0.2083,77.98
+IN3,all-MiniLM-L6-v2,listing_1669468859616806776,not relevant,0.1766,79.83
+IN3,all-MiniLM-L6-v2,listing_1674808647935830724,not relevant,0.2118,77.77
+IN3,all-MiniLM-L6-v2,listing_1686301408815844925,not relevant,0.1937,78.83
+IN3,all-MiniLM-L6-v2,listing_17221186,relevant,0.2124,77.74
+IN3,all-MiniLM-L6-v2,listing_17566423,relevant,0.2237,77.07
+IN3,all-MiniLM-L6-v2,listing_17957696,not relevant,0.2952,72.83
+IN3,all-MiniLM-L6-v2,listing_18282281,relevant,0.1654,80.48
+IN3,all-MiniLM-L6-v2,listing_19044013,relevant,0.1988,78.53
+IN3,all-MiniLM-L6-v2,listing_19157722,relevant,0.1568,80.98
+IN3,all-MiniLM-L6-v2,listing_1916892,relevant,0.127,82.7
+IN3,all-MiniLM-L6-v2,listing_1946199,relevant,0.143,81.78
+IN3,all-MiniLM-L6-v2,listing_19485703,relevant,0.1386,82.03
+IN3,all-MiniLM-L6-v2,listing_21018147,relevant,0.1411,81.89
+IN3,all-MiniLM-L6-v2,listing_22558126,relevant,0.1829,79.46
+IN3,all-MiniLM-L6-v2,listing_22584788,relevant,0.048,87.25
+IN3,all-MiniLM-L6-v2,listing_23321232,relevant,0.1415,81.87
+IN3,all-MiniLM-L6-v2,listing_23562797,relevant,0.1213,83.03
+IN3,all-MiniLM-L6-v2,listing_24372461,relevant,0.2847,73.46
+IN3,all-MiniLM-L6-v2,listing_270094,relevant,0.1268,82.72
+IN3,all-MiniLM-L6-v2,listing_27569861,not relevant,0.1852,79.33
+IN3,all-MiniLM-L6-v2,listing_27804476,relevant,0.194,78.82
+IN3,all-MiniLM-L6-v2,listing_30983637,relevant,0.357,69.08
+IN3,all-MiniLM-L6-v2,listing_31403783,relevant,0.177,79.8
+IN3,all-MiniLM-L6-v2,listing_31532485,relevant,0.1453,81.64
+IN3,all-MiniLM-L6-v2,listing_31532900,relevant,0.166,80.45
+IN3,all-MiniLM-L6-v2,listing_32938499,relevant,0.3232,71.14
+IN3,all-MiniLM-L6-v2,listing_32938926,relevant,0.3368,70.32
+IN3,all-MiniLM-L6-v2,listing_32939230,relevant,0.363,68.72
+IN3,all-MiniLM-L6-v2,listing_33186628,relevant,0.1993,78.51
+IN3,all-MiniLM-L6-v2,listing_33423368,relevant,0.1893,79.09
+IN3,all-MiniLM-L6-v2,listing_33980720,relevant,0.0982,84.37
+IN3,all-MiniLM-L6-v2,listing_349974,not relevant,0.2343,76.45
+IN3,all-MiniLM-L6-v2,listing_349975,not relevant,0.1928,78.88
+IN3,all-MiniLM-L6-v2,listing_38568880,relevant,0.2854,73.42
+IN3,all-MiniLM-L6-v2,listing_38622366,relevant,0.1528,81.21
+IN3,all-MiniLM-L6-v2,listing_39941882,relevant,0.1269,82.71
+IN3,all-MiniLM-L6-v2,listing_40387781,relevant,0.1868,79.23
+IN3,all-MiniLM-L6-v2,listing_41023389,relevant,0.0749,85.7
+IN3,all-MiniLM-L6-v2,listing_41146720,relevant,0.2135,77.67
+IN3,all-MiniLM-L6-v2,listing_41709101,not relevant,0.163,80.62
+IN3,all-MiniLM-L6-v2,listing_42140258,relevant,0.0845,85.15
+IN3,all-MiniLM-L6-v2,listing_44305797,relevant,0.0724,85.85
+IN3,all-MiniLM-L6-v2,listing_44913530,relevant,0.2261,76.93
+IN3,all-MiniLM-L6-v2,listing_50070755,relevant,0.1814,79.55
+IN3,all-MiniLM-L6-v2,listing_50076367,relevant,0.2273,76.86
+IN3,all-MiniLM-L6-v2,listing_50081358,not relevant,0.0987,84.34
+IN3,all-MiniLM-L6-v2,listing_50499326,relevant,0.0517,87.04
+IN3,all-MiniLM-L6-v2,listing_50967817,relevant,0.1811,79.56
+IN3,all-MiniLM-L6-v2,listing_51533560,not relevant,0.2621,74.8
+IN3,all-MiniLM-L6-v2,listing_52481239,relevant,0.2649,74.64
+IN3,all-MiniLM-L6-v2,listing_52702354,relevant,0.1549,81.09
+IN3,all-MiniLM-L6-v2,listing_53273913,relevant,0.1658,80.46
+IN3,all-MiniLM-L6-v2,listing_53858042,relevant,0.1749,79.93
+IN3,all-MiniLM-L6-v2,listing_54375490,relevant,0.1967,78.65
+IN3,all-MiniLM-L6-v2,listing_562994269051009190,relevant,0.1402,81.94
+IN3,all-MiniLM-L6-v2,listing_563538628220052924,relevant,0.1247,82.84
+IN3,all-MiniLM-L6-v2,listing_569424779988494391,relevant,0.1704,80.19
+IN3,all-MiniLM-L6-v2,listing_5789942,relevant,0.2293,76.75
+IN3,all-MiniLM-L6-v2,listing_583047718933004441,relevant,0.1869,79.23
+IN3,all-MiniLM-L6-v2,listing_5899881,relevant,0.1732,80.03
+IN3,all-MiniLM-L6-v2,listing_627999380062388046,relevant,0.3334,70.52
+IN3,all-MiniLM-L6-v2,listing_641758673619131862,relevant,0.2635,74.72
+IN3,all-MiniLM-L6-v2,listing_643955435181199802,not relevant,0.2783,73.84
+IN3,all-MiniLM-L6-v2,listing_659322563220983657,not relevant,0.3081,72.06
+IN3,all-MiniLM-L6-v2,listing_688355265196089020,relevant,0.1367,82.15
+IN3,all-MiniLM-L6-v2,listing_722989185685741841,relevant,0.2073,78.04
+IN3,all-MiniLM-L6-v2,listing_7245058,relevant,0.2109,77.82
+IN3,all-MiniLM-L6-v2,listing_7264154,relevant,0.1958,78.71
+IN3,all-MiniLM-L6-v2,listing_731778450025812803,relevant,0.1885,79.13
+IN3,all-MiniLM-L6-v2,listing_732493983445325405,not relevant,0.3243,71.08
+IN3,all-MiniLM-L6-v2,listing_740396596500939084,relevant,0.183,79.45
+IN3,all-MiniLM-L6-v2,listing_748374628133522421,relevant,0.1774,79.78
+IN3,all-MiniLM-L6-v2,listing_8096741,relevant,0.1398,81.96
+IN3,all-MiniLM-L6-v2,listing_820982820976163409,relevant,0.098,84.38
+IN3,all-MiniLM-L6-v2,listing_821045770205294355,relevant,0.1003,84.24
+IN3,all-MiniLM-L6-v2,listing_828184404910130602,relevant,0.1328,82.37
+IN3,all-MiniLM-L6-v2,listing_866739994173388895,relevant,0.2484,75.62
+IN3,all-MiniLM-L6-v2,listing_868163894295620757,relevant,0.2258,76.95
+IN3,all-MiniLM-L6-v2,listing_877374043731341788,relevant,0.2372,76.28
+IN3,all-MiniLM-L6-v2,listing_895090434550694784,relevant,0.2641,74.68
+IN3,all-MiniLM-L6-v2,listing_914426314576182170,not relevant,0.2475,75.67
+IN3,all-MiniLM-L6-v2,listing_922182567577621584,relevant,0.1032,84.08
+IN3,all-MiniLM-L6-v2,listing_927282917078263349,relevant,0.1501,81.37
+IN3,all-MiniLM-L6-v2,listing_928839901953721017,relevant,0.2052,78.16
+IN3,all-MiniLM-L6-v2,listing_928841544440766030,relevant,0.1865,79.25
+IN3,all-MiniLM-L6-v2,listing_929716718224619092,not relevant,0.1629,80.62
+IN3,all-MiniLM-L6-v2,listing_930294342064026577,relevant,0.1921,78.92
+IN3,all-MiniLM-L6-v2,listing_994672017435466650,not relevant,0.1776,79.77
+IN4,all-MiniLM-L6-v2,listing_1004112381021696229,relevant,0.3097,71.96
+IN4,all-MiniLM-L6-v2,listing_1070420910088757116,not relevant,0.3225,71.19
+IN4,all-MiniLM-L6-v2,listing_10920573,relevant,0.2445,75.85
+IN4,all-MiniLM-L6-v2,listing_1125897046295170166,relevant,0.3877,67.19
+IN4,all-MiniLM-L6-v2,listing_11602183,not relevant,0.2552,75.21
+IN4,all-MiniLM-L6-v2,listing_1170491276438664125,not relevant,0.3953,66.71
+IN4,all-MiniLM-L6-v2,listing_1183938407624049422,relevant,0.2628,74.76
+IN4,all-MiniLM-L6-v2,listing_1188967846877049882,not relevant,0.3113,71.86
+IN4,all-MiniLM-L6-v2,listing_1202130898560674274,relevant,0.4273,64.7
+IN4,all-MiniLM-L6-v2,listing_1212390313723862941,relevant,0.383,67.48
+IN4,all-MiniLM-L6-v2,listing_1223243588427290354,relevant,0.4253,64.83
+IN4,all-MiniLM-L6-v2,listing_1223731285751797474,relevant,0.3331,70.54
+IN4,all-MiniLM-L6-v2,listing_1239215696233108233,relevant,0.3526,69.35
+IN4,all-MiniLM-L6-v2,listing_1257179943450796083,relevant,0.3457,69.77
+IN4,all-MiniLM-L6-v2,listing_12589469,not relevant,0.4261,64.78
+IN4,all-MiniLM-L6-v2,listing_12841131,relevant,0.1501,81.37
+IN4,all-MiniLM-L6-v2,listing_12846375,relevant,0.3977,66.57
+IN4,all-MiniLM-L6-v2,listing_1291329526278297035,relevant,0.4035,66.2
+IN4,all-MiniLM-L6-v2,listing_13262356,not relevant,0.2838,73.51
+IN4,all-MiniLM-L6-v2,listing_1350700779104993671,relevant,0.4072,65.97
+IN4,all-MiniLM-L6-v2,listing_1359370318994968755,relevant,0.3939,66.8
+IN4,all-MiniLM-L6-v2,listing_1360594946407694685,not relevant,0.3566,69.11
+IN4,all-MiniLM-L6-v2,listing_1361420323404118711,not relevant,0.3016,72.45
+IN4,all-MiniLM-L6-v2,listing_13922847,relevant,0.3423,69.98
+IN4,all-MiniLM-L6-v2,listing_13923265,relevant,0.3176,71.48
+IN4,all-MiniLM-L6-v2,listing_1394818631697722650,not relevant,0.2435,75.91
+IN4,all-MiniLM-L6-v2,listing_14525293,not relevant,0.3165,71.55
+IN4,all-MiniLM-L6-v2,listing_1461531072415604756,relevant,0.3721,68.15
+IN4,all-MiniLM-L6-v2,listing_1475317750167840697,not relevant,0.2549,75.24
+IN4,all-MiniLM-L6-v2,listing_1483249994003782022,not relevant,0.3398,70.14
+IN4,all-MiniLM-L6-v2,listing_1486101617725575958,relevant,0.4622,62.47
+IN4,all-MiniLM-L6-v2,listing_1486183518098755395,relevant,0.4795,61.35
+IN4,all-MiniLM-L6-v2,listing_1486217104206829804,relevant,0.4785,61.41
+IN4,all-MiniLM-L6-v2,listing_1490506704879407547,not relevant,0.3182,71.44
+IN4,all-MiniLM-L6-v2,listing_1490608054413072823,not relevant,0.3137,71.72
+IN4,all-MiniLM-L6-v2,listing_1490667885406515409,not relevant,0.3165,71.55
+IN4,all-MiniLM-L6-v2,listing_1536881598579671736,not relevant,0.2253,76.98
+IN4,all-MiniLM-L6-v2,listing_1562972968304103900,not relevant,0.3216,71.24
+IN4,all-MiniLM-L6-v2,listing_1564304623860916044,not relevant,0.3168,71.53
+IN4,all-MiniLM-L6-v2,listing_1564307619435470745,not relevant,0.3409,70.07
+IN4,all-MiniLM-L6-v2,listing_1567517911222381221,not relevant,0.3148,71.65
+IN4,all-MiniLM-L6-v2,listing_15876871,not relevant,0.1785,79.72
+IN4,all-MiniLM-L6-v2,listing_1593423519642511459,not relevant,0.3075,72.09
+IN4,all-MiniLM-L6-v2,listing_1594246332788139122,relevant,0.3761,67.91
+IN4,all-MiniLM-L6-v2,listing_1597004098196347143,relevant,0.4062,66.03
+IN4,all-MiniLM-L6-v2,listing_1598456889029394021,relevant,0.3061,72.18
+IN4,all-MiniLM-L6-v2,listing_1622493083883683950,relevant,0.4403,63.88
+IN4,all-MiniLM-L6-v2,listing_1622537989871629333,not relevant,0.4165,65.39
+IN4,all-MiniLM-L6-v2,listing_1623088220353458201,not relevant,0.3936,66.82
+IN4,all-MiniLM-L6-v2,listing_1623090570814322287,not relevant,0.3523,69.37
+IN4,all-MiniLM-L6-v2,listing_1623094825654558869,not relevant,0.3607,68.86
+IN4,all-MiniLM-L6-v2,listing_1623096049020375961,not relevant,0.3549,69.21
+IN4,all-MiniLM-L6-v2,listing_1628163500055967150,relevant,0.2774,73.89
+IN4,all-MiniLM-L6-v2,listing_1639801390016561234,not relevant,0.4293,64.58
+IN4,all-MiniLM-L6-v2,listing_1649359675647053747,not relevant,0.4168,65.37
+IN4,all-MiniLM-L6-v2,listing_1657925263487637419,relevant,0.3356,70.39
+IN4,all-MiniLM-L6-v2,listing_1684718303505525413,not relevant,0.3514,69.43
+IN4,all-MiniLM-L6-v2,listing_16851699,relevant,0.4094,65.83
+IN4,all-MiniLM-L6-v2,listing_16903246,not relevant,0.4157,65.44
+IN4,all-MiniLM-L6-v2,listing_1690674668225677853,relevant,0.2772,73.91
+IN4,all-MiniLM-L6-v2,listing_1697927986045771580,relevant,0.1664,80.42
+IN4,all-MiniLM-L6-v2,listing_18047870,relevant,0.4497,63.27
+IN4,all-MiniLM-L6-v2,listing_19823078,not relevant,0.368,68.41
+IN4,all-MiniLM-L6-v2,listing_19890107,not relevant,0.3702,68.27
+IN4,all-MiniLM-L6-v2,listing_21957278,relevant,0.459,62.68
+IN4,all-MiniLM-L6-v2,listing_22408968,not relevant,0.3633,68.7
+IN4,all-MiniLM-L6-v2,listing_24055006,relevant,0.347,69.7
+IN4,all-MiniLM-L6-v2,listing_25183904,not relevant,0.3204,71.32
+IN4,all-MiniLM-L6-v2,listing_26730732,not relevant,0.1909,78.99
+IN4,all-MiniLM-L6-v2,listing_2675556,not relevant,0.399,66.48
+IN4,all-MiniLM-L6-v2,listing_26796832,relevant,0.4476,63.41
+IN4,all-MiniLM-L6-v2,listing_27400260,relevant,0.4542,62.99
+IN4,all-MiniLM-L6-v2,listing_2759584,not relevant,0.359,68.96
+IN4,all-MiniLM-L6-v2,listing_27804476,relevant,0.4011,66.35
+IN4,all-MiniLM-L6-v2,listing_27833903,relevant,0.3029,72.37
+IN4,all-MiniLM-L6-v2,listing_27923567,not relevant,0.3675,68.44
+IN4,all-MiniLM-L6-v2,listing_28711915,relevant,0.4321,64.4
+IN4,all-MiniLM-L6-v2,listing_28784389,relevant,0.3361,70.36
+IN4,all-MiniLM-L6-v2,listing_2972233,not relevant,0.2481,75.64
+IN4,all-MiniLM-L6-v2,listing_29776695,not relevant,0.2564,75.14
+IN4,all-MiniLM-L6-v2,listing_30084620,relevant,0.5019,59.88
+IN4,all-MiniLM-L6-v2,listing_3071513,relevant,0.2826,73.58
+IN4,all-MiniLM-L6-v2,listing_32471746,relevant,0.2425,75.97
+IN4,all-MiniLM-L6-v2,listing_32559645,relevant,0.4133,65.59
+IN4,all-MiniLM-L6-v2,listing_32606915,relevant,0.2977,72.68
+IN4,all-MiniLM-L6-v2,listing_32803357,not relevant,0.3624,68.75
+IN4,all-MiniLM-L6-v2,listing_33186628,not relevant,0.3478,69.65
+IN4,all-MiniLM-L6-v2,listing_3329105,not relevant,0.364,68.65
+IN4,all-MiniLM-L6-v2,listing_37929165,not relevant,0.4026,66.26
+IN4,all-MiniLM-L6-v2,listing_39604450,relevant,0.3195,71.37
+IN4,all-MiniLM-L6-v2,listing_42107050,relevant,0.4411,63.82
+IN4,all-MiniLM-L6-v2,listing_42799434,relevant,0.4486,63.35
+IN4,all-MiniLM-L6-v2,listing_42802829,relevant,0.3785,67.76
+IN4,all-MiniLM-L6-v2,listing_428785,relevant,0.3963,66.65
+IN4,all-MiniLM-L6-v2,listing_43306893,relevant,0.3574,69.06
+IN4,all-MiniLM-L6-v2,listing_44152163,relevant,0.3422,69.99
+IN4,all-MiniLM-L6-v2,listing_45152376,relevant,0.4396,63.92
+IN4,all-MiniLM-L6-v2,listing_48484379,not relevant,0.2729,74.16
+IN4,all-MiniLM-L6-v2,listing_50325102,not relevant,0.3523,69.37
+IN4,all-MiniLM-L6-v2,listing_50678730,relevant,0.4807,61.27
+IN4,all-MiniLM-L6-v2,listing_51032255,not relevant,0.3425,69.97
+IN4,all-MiniLM-L6-v2,listing_51712697,not relevant,0.4451,63.57
+IN4,all-MiniLM-L6-v2,listing_52149510,not relevant,0.2328,76.54
+IN4,all-MiniLM-L6-v2,listing_52685465,relevant,0.3399,70.13
+IN4,all-MiniLM-L6-v2,listing_53381294,relevant,0.3773,67.84
+IN4,all-MiniLM-L6-v2,listing_54264707,relevant,0.5006,59.96
+IN4,all-MiniLM-L6-v2,listing_5523392,not relevant,0.217,77.47
+IN4,all-MiniLM-L6-v2,listing_553492,not relevant,0.3586,68.99
+IN4,all-MiniLM-L6-v2,listing_579567315713063847,relevant,0.4036,66.2
+IN4,all-MiniLM-L6-v2,listing_589160135588260320,relevant,0.3732,68.09
+IN4,all-MiniLM-L6-v2,listing_5943793,not relevant,0.2916,73.05
+IN4,all-MiniLM-L6-v2,listing_597638845600712801,not relevant,0.3779,67.79
+IN4,all-MiniLM-L6-v2,listing_608518089561127535,relevant,0.4763,61.56
+IN4,all-MiniLM-L6-v2,listing_611739726005265547,relevant,0.3372,70.29
+IN4,all-MiniLM-L6-v2,listing_619755,not relevant,0.2991,72.6
+IN4,all-MiniLM-L6-v2,listing_621433122107192175,relevant,0.427,64.72
+IN4,all-MiniLM-L6-v2,listing_648404777518416532,relevant,0.5707,55.2
+IN4,all-MiniLM-L6-v2,listing_659470222378280000,relevant,0.2443,75.86
+IN4,all-MiniLM-L6-v2,listing_678954023743222665,not relevant,0.3381,70.24
+IN4,all-MiniLM-L6-v2,listing_691479,not relevant,0.1819,79.52
+IN4,all-MiniLM-L6-v2,listing_705929775929615154,relevant,0.264,74.69
+IN4,all-MiniLM-L6-v2,listing_7257994,relevant,0.3406,70.09
+IN4,all-MiniLM-L6-v2,listing_735563397269539293,relevant,0.3942,66.78
+IN4,all-MiniLM-L6-v2,listing_7492356,not relevant,0.1791,79.68
+IN4,all-MiniLM-L6-v2,listing_753472654989120840,relevant,0.3115,71.85
+IN4,all-MiniLM-L6-v2,listing_760499,relevant,0.3875,67.2
+IN4,all-MiniLM-L6-v2,listing_762813684093708529,not relevant,0.271,74.28
+IN4,all-MiniLM-L6-v2,listing_762958909469543480,not relevant,0.2381,76.23
+IN4,all-MiniLM-L6-v2,listing_763118883032907446,not relevant,0.237,76.29
+IN4,all-MiniLM-L6-v2,listing_7687900,not relevant,0.2206,77.26
+IN4,all-MiniLM-L6-v2,listing_802114826393812900,not relevant,0.4679,62.1
+IN4,all-MiniLM-L6-v2,listing_8188977,relevant,0.4093,65.84
+IN4,all-MiniLM-L6-v2,listing_826566294300627518,relevant,0.3239,71.1
+IN4,all-MiniLM-L6-v2,listing_830918206619275391,not relevant,0.2483,75.63
+IN4,all-MiniLM-L6-v2,listing_84599,relevant,0.3055,72.21
+IN4,all-MiniLM-L6-v2,listing_846307524088312447,relevant,0.3458,69.77
+IN4,all-MiniLM-L6-v2,listing_945459712062326868,relevant,0.3369,70.31
+IN4,all-MiniLM-L6-v2,listing_954611908241291758,not relevant,0.2341,76.46
+IN4,all-MiniLM-L6-v2,listing_9858970,relevant,0.4595,62.64

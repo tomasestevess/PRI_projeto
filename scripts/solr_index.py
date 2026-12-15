@@ -1,11 +1,11 @@
-"""Defines the explicit Solr schema of a setup (configs/setupN.json) and indexes data/processed/documents.jsonl.
+"""Defines the explicit Solr schema of a setup (configs/<setup>.json) and indexes data/processed/documents.jsonl.
 
 Setup 1 indexes the listings alone; setup 2 sends each listing as a parent document with its reviews and pois
-as nested child documents (see configs/ and docs/report_solr_schema.md). Setup 3 has the listings with their pois
+as nested child documents (see configs/ and docs/report_solr_schema.md). The dense setup has the listings with their pois
 (for the "near" filters) and dense vectors per listing.
 
 Two optional blocks of a setup add fields to each listing:
-  "embeddings"  one dense vector field per entry, from the file of scripts/get_embeddings.py (setup 3; setup 2 also
+  "embeddings"  one dense vector field per entry, from the file of scripts/get_embeddings.py (dense; setup 2 also
                 has the e5 vector, for the native hybrid variants of M3)
   "signals"     every column of a CSV (keyed by listing id) whose name starts with the given prefix, as pfloat
                 fields; setup 2 has the aspect signals of P4 (data/processed/aspects.csv, scripts/aspect_signals.py),
@@ -54,10 +54,17 @@ DROP = ["price_quote_raw", "price_quote_total_price", "price_quote_price_per_nig
 
 def call(url, payload):
     req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
-    try:
-        return urllib.request.urlopen(req, timeout=600).read()
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"{e}\n{e.read().decode()[:2000]}")
+    for attempt in range(5):
+        try:
+            return urllib.request.urlopen(req, timeout=600).read()
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"{e}\n{e.read().decode()[:2000]}")
+        except (ConnectionError, urllib.error.URLError):
+            # A dropped connection (Docker network, Solr busy): the same batch is sent again, and documents with the
+            # same id replace the ones already sent, so nothing is duplicated
+            if attempt == 4:
+                raise
+            time.sleep(30)
 
 
 def schema_fields(schema, vector_fields=(), signal_fields=()):
@@ -232,7 +239,7 @@ def nest(doc, config, translations):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--setup", default="configs/setup2.json", help="configs/setupN.json")
+    ap.add_argument("--setup", default="configs/setup2.json", help="configs/<setup>.json")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr", help="Solr base URL; the core is in the setup")
     ap.add_argument("--batch", type=int, default=200)
     ap.add_argument("--limit", type=int)

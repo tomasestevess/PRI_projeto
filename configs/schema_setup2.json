@@ -41,8 +41,8 @@
         },
         "filters": [
           {
-            "words": "lang/stopwords_en.txt",
             "ignoreCase": "true",
+            "words": "lang/stopwords_en.txt",
             "name": "stop"
           },
           {
@@ -55,8 +55,8 @@
             "name": "englishPossessive"
           },
           {
-            "name": "keywordMarker",
-            "protected": "protwords.txt"
+            "protected": "protwords.txt",
+            "name": "keywordMarker"
           },
           {
             "name": "porterStem"
@@ -69,8 +69,8 @@
         },
         "filters": [
           {
-            "words": "lang/stopwords_en.txt",
             "ignoreCase": "true",
+            "words": "lang/stopwords_en.txt",
             "name": "stop"
           },
           {
@@ -83,8 +83,8 @@
             "name": "englishPossessive"
           },
           {
-            "name": "keywordMarker",
-            "protected": "protwords.txt"
+            "protected": "protwords.txt",
+            "name": "keywordMarker"
           },
           {
             "name": "porterStem"
@@ -105,10 +105,10 @@
             "name": "lowercase"
           },
           {
-            "name": "stop",
-            "words": "lang/stopwords_pt.txt",
+            "format": "snowball",
             "ignoreCase": "true",
-            "format": "snowball"
+            "words": "lang/stopwords_pt.txt",
+            "name": "stop"
           },
           {
             "name": "asciiFolding"
@@ -127,10 +127,10 @@
             "name": "lowercase"
           },
           {
-            "name": "stop",
-            "words": "lang/stopwords_pt.txt",
+            "format": "snowball",
             "ignoreCase": "true",
-            "format": "snowball"
+            "words": "lang/stopwords_pt.txt",
+            "name": "stop"
           },
           {
             "name": "asciiFolding"
@@ -140,6 +140,13 @@
           }
         ]
       }
+    },
+    {
+      "name": "listingVector",
+      "class": "solr.DenseVectorField",
+      "vectorDimension": 384,
+      "similarityFunction": "cosine",
+      "knnAlgorithm": "hnsw"
     }
   ],
   "add-field": [
@@ -442,6 +449,132 @@
     {
       "name": "location",
       "type": "location",
+      "stored": true
+    },
+    {
+      "name": "vector",
+      "type": "listingVector",
+      "stored": true,
+      "indexed": true
+    },
+    {
+      "name": "aspect_quiet",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_quiet_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_quiet_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_family",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_family_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_family_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_checkin",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_checkin_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_checkin_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_view",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_view_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_view_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_terrace",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_terrace_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_terrace_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_parking",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_parking_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_parking_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_spacious",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_spacious_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_spacious_raw",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_clean",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_clean_praise",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "aspect_clean_raw",
+      "type": "pfloat",
       "stored": true
     },
     {

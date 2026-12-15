@@ -311,7 +311,7 @@ function drawDetails(listing, pois, signal) {
   return box;
 }
 
-// The nearest listings of the same city by the vector of the description (setup 3), asked after the details open
+// The nearest listings of the same city by the vector of the description (dense), asked after the details open
 function similarListings(listing, signal) {
   const list = el("ul", {className: "similar"}, el("li", {className: "wait"}, "A procurar…"));
   api(`listing/${encodeURIComponent(listing.id)}/similar`, "", signal).then(answer => {
@@ -344,7 +344,7 @@ function aspectNote(answer, system) {
   }
   const names = answer.aspects.join(" e ");
   return answer.boosts ? ` Aspeto pedido: ${names}; o score sobe até 50% com o sinal das reviews.`
-    : ` Aspeto pedido: ${names} (este sistema não usa o sinal; o P4 usa).`;
+    : ` Aspeto pedido: ${names} (este sistema não usa o sinal; o P4 aspetos usa).`;
 }
 
 function showStatus(text, error = false) {
