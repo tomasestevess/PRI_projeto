@@ -59,8 +59,8 @@
             "name": "englishPossessive"
           },
           {
-            "name": "keywordMarker",
-            "protected": "protwords.txt"
+            "protected": "protwords.txt",
+            "name": "keywordMarker"
           },
           {
             "name": "porterStem"
@@ -91,8 +91,8 @@
             "name": "englishPossessive"
           },
           {
-            "name": "keywordMarker",
-            "protected": "protwords.txt"
+            "protected": "protwords.txt",
+            "name": "keywordMarker"
           },
           {
             "name": "porterStem"
