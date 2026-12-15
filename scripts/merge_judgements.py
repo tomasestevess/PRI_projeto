@@ -9,8 +9,9 @@ overrules the majority. A "?" was saved as 0, so it counts as not relevant.
 Writes evaluation/qrels.txt (TREC: qid 0 docid rel) and says how many pooled listings are still to judge, how many
 have fewer judgements than the number of rater files, and how many ties are still to resolve.
 
-Usage: python scripts/merge_judgements.py [--pool evaluation/pool.csv [evaluation/pool_m3.csv ...]]
-With several pools (the M2 pool and an incremental one), the qrels have the listings of all of them.
+Usage: python scripts/merge_judgements.py [--pool evaluation/pool.csv [evaluation/p2/pool.csv evaluation/pool_m3.csv ...]]
+Several pools are merged (the pool of M2 and the incremental pools of P2 and M3); a pool file that does not exist is
+skipped.
 """
 import argparse
 import csv

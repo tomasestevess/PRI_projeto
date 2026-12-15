@@ -38,6 +38,20 @@ For a quick test: `make index ARGS="--limit 500"`. `make index ARGS="--schema-on
 
 **make app**: starts Solr if needed and the search interface at http://127.0.0.1:5000 (see [Search interface](#search-interface)). Run `make index` first; another port: `make app ARGS="--port 5001"`.
 
+### P2: synonyms and Wikipedia in English
+
+Setup 3 (`configs/setup3.json`, core `airbnb_s3`) is setup 2 plus English synonyms applied to the query ("lift" also finds "elevator") and the Wikipedia articles translated from Portuguese to English, indexed in `wikipedia_text_en` next to the Portuguese `wikipedia_text`. Method and results: [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md).
+
+```
+make translate-wikipedia   # data/processed/wikipedia_en.jsonl, same models as the reviews (~15 min, resumes)
+make index-p2              # reindexes only airbnb_s3 (needs reviews_en.jsonl, like setup 2)
+make p2                    # MAP and P@50 per need: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv)
+make pool-p2               # the new top-50 listings not judged yet (evaluation/p2/pool.csv)
+make judge RATER=A ARGS="--pool evaluation/p2/pool.csv --setup configs/setup3.json"
+make agreement ARGS="--pool evaluation/p2/pool.csv"
+make qrels && make p2      # the qrels include evaluation/p2/pool.csv; evaluate again
+```
+
 To run the complete exploratory analysis and regenerate the CSV tables and PDF figures:
 
 ```
@@ -103,6 +117,7 @@ scripts/osm_query.overpass.in   Overpass query, @BBOX@ is replaced by each city'
 scripts/fetch_wikipedia.py      fetches Wikipedia articles
 data_processing.py              cleans the raw data and builds the documents (make process)
 scripts/translate_reviews.py    translates the reviews to English (make translate)
+scripts/translate_wikipedia.py  translates the Wikipedia articles to English (make translate-wikipedia)
 docker-compose.yml              Solr container (make solr-up, make solr-down)
 scripts/solr_index.py           defines the Solr schema and indexes the documents (make index)
 scripts/solr_analysis.py        Solr text analysis and synonyms
@@ -118,6 +133,7 @@ scripts/get_embeddings.py       vectors of the listings, e5 and MiniLM (make ind
 scripts/aspect_signals.py       aspect signals of P4 from the reviews (make index)
 scripts/query_aspects.py        aspects that a query asks for (P4)
 scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make runs)
+scripts/synonyms_wiki_ablation.py  P2: synonyms and Wikipedia pt/en on setup 3 (make p2)
 scripts/hybrid.py               hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make runs)
 scripts/queries/test/           test queries of M3 (not INs; SET=test)
 scripts/knn_recall.py           HNSW search against the exact one, on the development queries

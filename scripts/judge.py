@@ -44,7 +44,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from solr_query import EVIDENCE, content_words, word_pattern  # noqa: E402
+from solr_query import EVIDENCE, content_words, query_path, with_synonyms, word_pattern  # noqa: E402
 FIELDS = ["qid", "docid", "rel", "note", "time"]
 
 
@@ -187,9 +187,9 @@ def main():
     judgements = load(out)
     config = json.loads(Path(args.setup).read_text(encoding="utf-8"))
     solr = Solr(args.solr, config)
-    query_text = {q: json.loads((Path(args.queries) / f"{q.lower()}.{config['setup']}.json")
-                                .read_text(encoding="utf-8"))["query"] for q in qids}
-    query_words = {q: content_words(text).split() for q, text in query_text.items()}
+    query_text = {q: json.loads(query_path(args.queries, q, config["setup"]).read_text(encoding="utf-8"))["query"]
+                  for q in qids}
+    query_words = {q: with_synonyms(content_words(text).split(), config["synonyms"]) for q, text in query_text.items()}
 
     if args.recheck:
         order = [r for r in order if judgements.get((r["qid"], r["docid"]), {}).get("rel") == "0"]

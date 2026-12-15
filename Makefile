@@ -30,7 +30,8 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down index runs pool judge qrels agreement evaluate app
+.PHONY: all clean collect process translate analyze solr-up solr-down index runs pool judge qrels agreement evaluate app \
+	translate-wikipedia index-p2 p2 pool-p2
 
 # Downloads to data/raw/; existing files are skipped, so reruns resume
 collect: $(FILES)
@@ -74,6 +75,10 @@ data/processed/documents.jsonl: data_processing.py $(FILES)
 translate: data/processed/documents.jsonl
 	$(PYTHON) -u scripts/translate_reviews.py
 
+# Wikipedia articles in English for P2 (data/processed/wikipedia_en.jsonl, ~1 hour, resumes)
+translate-wikipedia: data/processed/documents.jsonl
+	$(PYTHON) -u scripts/translate_wikipedia.py
+
 analyze: data/processed/documents.jsonl
 	rm -rf analysis/figures
 	for nb in 01_eda 02_processed_eda; do \
@@ -103,6 +108,22 @@ index: solr-up data/processed/documents.jsonl $(VECTORS) $(SIGNALS)
 	for s in $(SETUPS); do \
 		$(PYTHON) -u scripts/solr_index.py --setup configs/$$s.json --reset $(ARGS) || exit 1; \
 	done
+
+# P2: setup 3 = setup 2 + English synonyms + Wikipedia in English (configs/setup3.json, core airbnb_s3). Not in
+# make index, as it needs make translate-wikipedia
+index-p2: solr-up data/processed/documents.jsonl
+	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --reset $(ARGS)
+
+# P2 ablation: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv, runs/p2/)
+p2: solr-up
+	$(PYTHON) scripts/check_queries.py
+	$(PYTHON) scripts/synonyms_wiki_ablation.py $(ARGS)
+
+# New top-50 listings of the P2 runs (evaluation/p2/pool.csv), judged with
+# make judge RATER=A ARGS="--pool evaluation/p2/pool.csv --setup configs/setup3.json"
+pool-p2:
+	$(PYTHON) scripts/make_pool.py --setup configs/setup3.json --query-setup setup2 --runs runs/p2/*.run --tfidf-n 0 \
+		--exclude evaluation/pool.csv --out evaluation/p2/pool.csv
 
 # Evaluation: SET=in (IN1-IN4, default) or SET=test (test queries: own files, never used for tuning)
 # make runs -> pool -> judge RATER=A -> qrels -> agreement -> evaluate
@@ -165,7 +186,8 @@ ifeq ($(SET),test)
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run \
 		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL)
 else
-	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --tfidf-n 0 --exclude evaluation/pool.csv --out $(POOL) \
+	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
+		--exclude evaluation/pool.csv evaluation/p2/pool.csv \
 		--runs runs/dense.run runs/setup2_aspects.run runs/hybrid.run runs/p4_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
@@ -174,12 +196,12 @@ judge:
 	$(PYTHON) scripts/judge.py --rater $(RATER) --pool $(POOL) --criteria $(CRITERIA) --queries $(QUERIES) \
 		--out $(EVAL)/judgements_$(RATER).csv --independent $(ARGS)
 
-# SET=in merges the M2 and M3 pools into one qrels
+# SET=in merges the M2, P2 and M3 pools into one qrels
 qrels:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/merge_judgements.py --pool $(POOL) --dir $(EVAL)
 else
-	$(PYTHON) scripts/merge_judgements.py --pool evaluation/pool.csv $(wildcard $(POOL))
+	$(PYTHON) scripts/merge_judgements.py --pool evaluation/pool.csv $(wildcard evaluation/p2/pool.csv $(POOL))
 endif
 
 # ARGS="--pool evaluation/pool.csv" for the M2 pool; ARGS="--pairs" adds each pair of raters

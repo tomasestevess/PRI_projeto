@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # data_processi
 import data_processing as dp
 from solr_analysis import define_analysis, field_types
 from translate_reviews import load_translations
+import translate_wikipedia
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = "data/processed/documents.jsonl"
@@ -211,12 +212,13 @@ def report(solr, start):
     print(f"indexing time: {time.time() - start:.0f} s, index size: {index['size']}")
 
 
-def nest(doc, config, translations):
-    """Keeps (setup 2) or removes (setup 1) the child documents.
+def nest(doc, config, translations, wiki_en=None):
+    """Keeps (setups 2 and 3) or removes (setup 1) the child documents.
 
     Only English reviews are kept: those in English, and the translations of the languages in
     `review_translated`, all in comments_en. A review in one of those languages without a translation yet is
-    skipped, and so is a review in any other language."""
+    skipped, and so is a review in any other language. With `wiki_en` (url -> English text, setup 3), each POI
+    with a Wikipedia article also gets its translation in wikipedia_text_en."""
     schema, dates = config["schema"], config["schema"]["date"]
     reviews, pois = doc.pop("reviews", []), doc.pop("pois", [])
     if config["nested"]["reviews"]:
@@ -234,6 +236,8 @@ def nest(doc, config, translations):
     if config["nested"]["pois"]:
         for p in pois:  # own field, so the POI names do not distort the statistics of the listing `name`
             p["poi_name"] = p.pop("name")
+            if wiki_en and wiki_en.get(p.get("wikipedia_url")):
+                p["wikipedia_text_en"] = wiki_en[p["wikipedia_url"]]
         doc["pois"] = [clean(p, dates) for p in pois]
 
 
@@ -262,6 +266,12 @@ def main():
         print(f"{len(by_id)} listing vectors in {name}")
     if signals:
         print(f"{len(next(iter(signals.values())))} signals of {len(signals)} listings")
+    wiki_en = None
+    if config.get("wikipedia_en"):
+        wiki_en = translate_wikipedia.load_translations()
+        print(f"{len(wiki_en)} Wikipedia articles translated to English")
+        if not wiki_en:
+            raise SystemExit("no data/processed/wikipedia_en.jsonl: run make translate-wikipedia first")
     if args.reset:
         call(f"{solr}/update?commit=true", {"delete": {"query": "*:*"}})
     start = time.time()
@@ -270,7 +280,7 @@ def main():
         for line in f:
             listing = json.loads(line)
             density.add(listing)  # needs latitude and longitude, which clean() drops
-            nest(listing, config, translations)
+            nest(listing, config, translations, wiki_en)
             for name, by_id in vectors.items():
                 listing[name] = by_id[listing["id"]]
             listing.update(signals.get(listing["id"], {}))

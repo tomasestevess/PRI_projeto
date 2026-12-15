@@ -12,13 +12,13 @@ services:
       SOLR_OPTS: -Dsolr.autoSoftCommit.maxTime=-1
     volumes:
       - solr_data:/var/solr
-    # One core per setup with an index of its own (configs/setup1.json, setup2.json, dense.json)
+    # One core per setup with an index of its own (configs/setup1.json, setup2.json, setup3.json, dense.json)
     command:
       - bash
       - -c
-      - precreate-core airbnb_s1; precreate-core airbnb_s2; exec solr-precreate airbnb_dense
+      - precreate-core airbnb_s1; precreate-core airbnb_s2; precreate-core airbnb_s3; exec solr-precreate airbnb_dense
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8983/solr/airbnb_s1/admin/ping && curl -sf http://localhost:8983/solr/airbnb_s2/admin/ping && curl -sf http://localhost:8983/solr/airbnb_dense/admin/ping"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8983/solr/airbnb_s1/admin/ping && curl -sf http://localhost:8983/solr/airbnb_s2/admin/ping && curl -sf http://localhost:8983/solr/airbnb_s3/admin/ping && curl -sf http://localhost:8983/solr/airbnb_dense/admin/ping"]
       interval: 5s
       timeout: 5s
       retries: 60
