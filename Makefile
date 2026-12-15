@@ -178,6 +178,7 @@ else
 		--name hybrid_depth1000
 	$(PYTHON) scripts/check_queries.py --runs runs/setup1.run runs/setup2.run runs/dense.run runs/setup2_aspects.run \
 		runs/hybrid.run runs/p4_aspects.run $$(ls runs/m3/*.run | grep -v _check)
+	$(PYTHON) scripts/latency.py
 endif
 
 # SET=in: top 50 of the M3 systems and top 10 of the ablations, without the listings of the M2 and P2 pools

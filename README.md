@@ -136,6 +136,7 @@ scripts/query_aspects.py        aspects that a query asks for (P4)
 scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make runs)
 scripts/synonyms_wiki_ablation.py  P2: synonyms and Wikipedia pt/en on setup 3 (make p2)
 scripts/hybrid.py               hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make runs)
+scripts/latency.py              median latency of the systems over 10 repetitions (make runs)
 scripts/queries/test/           test queries of M3 (not INs; SET=test)
 scripts/knn_recall.py           HNSW search against the exact one, on the development queries
 scripts/embedding_quality.py    angle between the query and the relevant and non-relevant listings
@@ -148,6 +149,7 @@ docs/query-format.md            query JSON format, common filters and block-join
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
 docs/tie-ablation.md            ablation of the eDisMax tie
+docs/m3-hybrid-p4.md            M3: dense, hybrid and P4, the origin of each number and the results
 evaluation/                     pool, judgements of each rater, qrels, conflicts, agreement and metrics
 docs/report_solr_schema.md      report section: document model, schema, language analysis, setups
 data/raw/                       raw data

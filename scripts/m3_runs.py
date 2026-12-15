@@ -32,7 +32,8 @@ RRF (hybrid, p4_aspects and the ablation of k) uses the runs and is in scripts/h
 
 Latency: the time of each query from the request to the parsed answer, the encoding of the query vector included
 (the models are loaded first), one request per query in the order of the files. Written to evaluation/latency.csv;
-for the RRF systems add the times of their two runs (the fusion takes under a millisecond).
+for the RRF systems add the times of their two runs (the fusion takes under a millisecond). These are single
+requests, the first one with cold caches; scripts/latency.py repeats every system and gives the medians.
 
 Usage: python scripts/m3_runs.py [--queries "scripts/queries/in*.{setup}.json"] [--out runs] [--only NAME ...]
 The query id of each file is the start of its name, as in the other runs. The test queries are a separate set: give
