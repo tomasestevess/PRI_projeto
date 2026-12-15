@@ -209,15 +209,17 @@ endif
 agreement:
 	$(PYTHON) scripts/agreement.py --pool $(POOL) --dir $(EVAL) $(ARGS)
 
-# SET=in: M2 metrics, then the M3 setups and each ablation against setup 2 (evaluation/m3*/)
+# SET=in: the M3 setups and each ablation against setup 2 (evaluation/m3*/), on the current qrels, and the change
+# of the M2 setups from the M2 qrels to these (evaluation/m3/qrels_change.csv). The M2 metrics (evaluation/metrics.csv)
+# are frozen with their qrels (evaluation/qrels_m2.txt): python scripts/evaluate.py --qrels evaluation/qrels_m2.txt
 M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run
 evaluate:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluate.py --qrels $(EVAL)/qrels.txt --baseline setup2 --ks 10 --out $(EVAL) \
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
 else
-	$(PYTHON) scripts/evaluate.py
 	$(PYTHON) scripts/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --latex --out evaluation/m3
+	$(PYTHON) scripts/qrels_change.py
 	$(PYTHON) scripts/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --cut 200 --out evaluation/m3_cut200
 	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspects_praise.run \
 		runs/m3/setup2_aspects_raw.run runs/hybrid.run runs/p4_aspects.run --baseline setup2 --latex --out evaluation/m3_p4
