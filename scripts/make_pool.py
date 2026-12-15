@@ -3,7 +3,7 @@
 The pool of a need has:
   1. the top k (default 50) of each run, merged without duplicates. The runs are the ones of make runs
      and, with --extra-runs, other runs to be compared on the same judgements, such as the tie variants of
-     scripts/tie_ablation.py (runs/tie/*.run);
+     scripts/tie_ablation.py (runs/tie/*.run); --extra-k pools a shorter top of those (e.g. 10 for ablations);
   2. a semi-automatic extension: the results ranked k+1 to --tfidf-depth (default 200) in the main runs are
      scored by tf-idf against the topic (title and description in docs/topics/topics.trec), over the name and
      description of each listing, and the --tfidf-n (default 10) best of each need are added, so that relevant
@@ -14,7 +14,7 @@ from the setup with nested documents (setup 2), through Solr's [subquery] transf
 solr_query.py), so the raters see the evidence of each listing next to it. The query of each topic is read from its
 query file, scripts/queries/<qid>.<setup>.json.
 
-Usage: python scripts/make_pool.py [--k 50] [--children 3] [--extra-runs "runs/tie/*.run"]
+Usage: python scripts/make_pool.py [--k 50] [--children 3] [--extra-runs "runs/tie/*.run"] [--extra-k 10]
                                    [--tfidf-depth 200] [--tfidf-n 10] [--exclude evaluation/pool.csv]
 With --exclude, the listings of earlier pools are left out, so the new pool has only what is still to judge (as for
 the runs of P2, make pool-p2).
@@ -26,7 +26,8 @@ file is named after the pool: --out evaluation/pool_m3.csv writes evaluation/poo
 Incremental pool, for new runs judged on top of the earlier judgements: --exclude leaves out the listings that are
 already in the given pools, so only the new ones are written, e.g.
     python scripts/make_pool.py --setup configs/setup2.json --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
-        --tfidf-n 0 --exclude evaluation/pool.csv --out evaluation/pool_m3.csv
+        --extra-runs "runs/m3/*.run" --extra-k 10 --tfidf-n 0 --exclude evaluation/pool.csv evaluation/p2/pool.csv \
+        --out evaluation/pool_m3.csv
 """
 import argparse
 import csv
@@ -212,6 +213,7 @@ def main():
     ap.add_argument("--runs", nargs="+", default=["runs/setup1.run", "runs/setup2.run"])
     ap.add_argument("--extra-runs", nargs="*", default=[],
                     help="more runs (or glob patterns, e.g. \"runs/tie/*.run\") whose top k is also pooled")
+    ap.add_argument("--extra-k", type=int, help="pool depth of the extra runs (default: --k)")
     ap.add_argument("--tfidf-depth", type=int, default=200, help="last rank of the main runs scored by tf-idf")
     ap.add_argument("--tfidf-n", type=int, default=10, help="listings added per need by tf-idf (0: none)")
     ap.add_argument("--topics", default="docs/topics/topics.trec")
@@ -231,8 +233,12 @@ def main():
     configs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.setup]
     main_runs = {Path(p).stem: read_run(p) for p in args.runs}
     extra = sorted({p for pattern in args.extra_runs for p in (glob.glob(pattern) or [pattern])})
-    runs = {**main_runs, **{Path(p).stem: read_run(p) for p in extra}}
-    pool = build_pool(runs, args.k)
+    extra_runs = {Path(p).stem: read_run(p) for p in extra}
+    runs = {**main_runs, **extra_runs}
+    pool = build_pool(main_runs, args.k)
+    for qid, docs in build_pool(extra_runs, args.extra_k or args.k).items():
+        for docid, names in docs.items():
+            pool[qid][docid] |= names
 
     # Fields and children come from the setup with nested reviews and POIs; the listing fields are the same in
     # every core, so a setup without children only loses the evidence columns
@@ -275,9 +281,12 @@ def main():
         except urllib.error.HTTPError as e:
             raise SystemExit(f"{source['setup']}: {e}\n{e.read().decode()[:1500]}")
 
+    tops = f"the top {args.k} of {len(main_runs)} runs"
+    if extra_runs:
+        tops += f" and the top {args.extra_k or args.k} of {len(extra_runs)}"
     for qid in sorted(pool):
-        print(f"{qid}: {len(pool[qid])} listings to judge ({top_k[qid]} from the top {args.k} of "
-              f"{len(runs)} runs, {len(pool[qid]) - top_k[qid]} from tf-idf or the earlier pool)")
+        print(f"{qid}: {len(pool[qid])} listings to judge ({top_k[qid]} from {tops}, "
+              f"{len(pool[qid]) - top_k[qid]} from tf-idf or the earlier pool)")
     write_pool(args.out, pool, meta, words, args.children)
     sources = str(Path(args.out).with_name(f"{Path(args.out).stem}_sources.csv"))
     write_sources(sources, pool, tfidf)

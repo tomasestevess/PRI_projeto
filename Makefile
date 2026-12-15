@@ -180,6 +180,7 @@ else
 		runs/hybrid.run runs/p4_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
+# SET=in: top 50 of the M3 systems and top 10 of the ablations, without the listings of the M2 and P2 pools
 pool:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
@@ -187,8 +188,8 @@ ifeq ($(SET),test)
 		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL)
 else
 	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
-		--exclude evaluation/pool.csv evaluation/p2/pool.csv \
-		--runs runs/dense.run runs/setup2_aspects.run runs/hybrid.run runs/p4_aspects.run $$(ls runs/m3/*.run | grep -v _check)
+		--exclude evaluation/pool.csv evaluation/p2/pool.csv --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
+		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
 # ARGS="--qids IN1" or ARGS="--recheck"
