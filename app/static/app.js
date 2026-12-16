@@ -167,7 +167,7 @@ const signed = value => (value > 0 ? "+" : value < 0 ? "−" : "") +
   Math.abs(value).toLocaleString("pt-PT", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function signalLine(signals) {
   return el("p", {className: "signal", title: "Reviews que elogiam o aspeto menos as que se queixam, suavizado; de −1 a 1"},
-            signals.map(({aspect, value}, i) => [i ? " · " : "", `Reviews sobre ${aspect}: `,
+            signals.flatMap(({aspect, value}, i) => [i ? " · " : "", `Reviews sobre ${aspect}: `,
               el("b", {className: value > 0 ? "up" : value < 0 ? "down" : ""}, signed(value))]));
 }
 

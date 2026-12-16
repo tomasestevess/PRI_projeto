@@ -1,0 +1,13 @@
+run,baseline,qid,p@10_diff,ndcg@10_diff,ap_diff,outcome
+setup2_aspects,setup2,T01,-0.1,-0.0694,-0.0152,loss
+setup2_aspects,setup2,T02,-0.1,-0.0851,-0.0384,loss
+setup2_aspects,setup2,T03,0.0,0.0,0.0001,tie
+setup2_aspects,setup2,T04,0.0,0.0,0.0108,win
+setup2_aspects,setup2,T05,0.1,0.1045,0.1112,win
+setup2_aspects,setup2,T06,-0.1,-0.0636,-0.0266,loss
+setup2_aspects,setup2,T07,-0.1,-0.055,0.0147,win
+setup2_aspects,setup2,T08,0.0,-0.0695,-0.0306,loss
+setup2_aspects,setup2,T09,0.0,0.0,0.0,tie
+setup2_aspects,setup2,T10,0.0,0.0,0.0,tie
+setup2_aspects,setup2,T11,0.0,0.0,0.0,tie
+setup2_aspects,setup2,all,-0.0273,-0.0216,0.0024,
