@@ -11,6 +11,12 @@ in the runs:
                   P1 rules over the whole list. Its ranking is kept for the last searches, so the map and the cards
                   of the same search do not run the cross-encoder twice. Needs sentence-transformers; without it
                   the system is left out of the page.
+In the final system, P3 reads the location from the query text (scripts/p3/query_parser.py), as the runs of the
+variant "filter" of scripts/p3/run_p3_systems.py: when the query asks for a concept near the listing ("near the
+beach") and the "near" field of the form is empty, every retrieval part gets the municipality (with the fallback to
+its neighbours of geo_features.expand) and the listings within 500 m of every concept asked as filters. The card then
+shows the nearest POI of each concept (data/processed/pois_clean.csv). The other systems are the ones of the report
+and do not use it; the baseline is compared without it.
 The fused systems read the fields and the evidence of each listing from setup 2. setup2_aspects is only a part of
 p4_aspects (an ablation run in the report), so it is not in the list of the page.
 The browser does not talk to Solr directly (CORS).
@@ -34,6 +40,7 @@ import unicodedata
 import urllib.error
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from flask import Flask, abort, jsonify, request
 from nltk.stem import PorterStemmer
@@ -45,6 +52,10 @@ from hybrid import rrf  # noqa: E402
 from m3_runs import aspects_variant  # noqa: E402
 from query_aspects import detect, load_aspects  # noqa: E402
 from solr.solr_query import GENERIC, content_words, run, vector_params  # noqa: E402
+from scipy.spatial import cKDTree  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts" / "p3"))
+import geo_features as gf  # noqa: E402
+from run_p3_systems import Geo  # noqa: E402
 
 SOLR = "http://127.0.0.1:8983/solr"
 BASELINE = "setup2"  # the M2 system that the others are compared with
@@ -81,12 +92,13 @@ SYSTEMS["p4_aspects"] = derived(
 SYSTEMS["final"] = derived(
     "setup2", "final", "Sistema final: setup 2 + aspetos e dense juntos por RRF (top 1000 de cada); um cross-encoder "
     "(TinyBERT) relê os primeiros 100 e, se a pesquisa pede elevador, as regras do P1 reordenam a lista pelo que a "
-    "descrição e as reviews dizem do elevador.",
-    fusion=["setup2_aspects", "dense"], depth=FINAL_DEPTH, rerank=True)
+    "descrição e as reviews dizem do elevador. Se a pesquisa pede um local perto (\"near the beach\"), "
+    "o P3 lê-o do texto e só ficam os alojamentos do município a menos de 500 m.",
+    fusion=["setup2_aspects", "dense"], depth=FINAL_DEPTH, rerank=True, location=True)
 HIDDEN = {"setup2_aspects"}  # a part of p4_aspects, not a setup of its own
 LABELS = {"setup1": "setup 1 (M2)", "setup2": "setup 2 (M2)", "dense": "dense (semântico)",
           "hybrid": "hybrid (lexical + semântico)", "p4_aspects": "P4 aspetos (hybrid + aspetos)",
-          "final": "final (hybrid + aspetos + cross-encoder + regras)"}
+          "final": "final (hybrid + aspetos + cross-encoder + regras + localização)"}
 ASPECTS = load_aspects()
 ASPECT_BOOST = aspects_variant("")
 ASPECT_NAMES = {"quiet": "sossego", "family": "família", "checkin": "check-in", "view": "vista",
@@ -106,6 +118,11 @@ NEAR = {
     "restaurant": ("restaurante", "food and drink", "restaurant"),
 }
 DISTANCES = [100, 200, 300, 500]  # 500 m is the radius of the index
+GEO = None      # P3: the parser and the distances of every listing (scripts/p3), loaded at start
+NEAREST = {}    # P3: (city, concept) -> (KD-tree of its POIs, their rows), for the POI shown on the card
+CONCEPT_NAMES = {"beach": "praia", "park": "parque", "supermarket": "supermercado", "parking": "estacionamento",
+                 "metro": "metro", "museum": "museu", "historic": "monumento histórico",
+                 "food_drink": "restaurante ou bar"}
 CITIES = {"porto": "Porto", "lisboa": "Lisboa"}
 
 # The information needs of the report, as the form fields that give their setup 2 query
@@ -143,8 +160,24 @@ def number(name, kind=float):
     abort(400, f"Valor inválido em {name}: {value}")
 
 
+def location(text):
+    """P3: what the query asks for near the listing, as the filters of the variant "filter" of
+    scripts/p3/run_p3_systems.py, or None if it asks for no concept near the listing (the municipality alone does
+    not restrict, as in the final system of the report)."""
+    cond = GEO.conditions(text)
+    parsed = cond["parsed"]
+    if not parsed.near:
+        return None
+    filters = []
+    if cond["munis"]:
+        filters.append("neighbourhood_group_cleansed:(" + " OR ".join(f'"{m}"' for m in cond["munis"]) + ")")
+    filters.append("{!terms f=id}" + ",".join(cond["near_ids"]) if cond["near_ids"] else "id:none")
+    return {"concepts": list(parsed.near), "municipalities": cond["munis"] or [], "filters": filters}
+
+
 def read_form():
-    """The system, the query text and the filters of the request. Only known values and numbers reach the filters."""
+    """The system, the query text, the filters of the request, the filter "near" and the location that P3 read
+    from the text (final system only, when "near" is empty). Only known values and numbers reach the filters."""
     text = request.args.get("q", "").strip()
     if not text:
         abort(400, "Escreve uma pesquisa.")
@@ -173,7 +206,12 @@ def read_form():
         distance = min(number("distance", int) or 500, 500)
         _, category, types = NEAR[near]
         near_q = f'doc_type:poi AND category:"{category}" AND distance_m:[0 TO {distance}] AND type:({types})'
-    return system, text, filters, near_q
+    place = location(text) if SYSTEMS[system].get("location") and GEO and not near_q else None
+    return system, text, filters, near_q, place
+
+
+def with_place(filters, place):
+    return [*filters, *place["filters"]] if place else filters
 
 
 def boosts(system):
@@ -333,7 +371,25 @@ def card_fields(system, text):
     return CARD_FIELDS + "".join(f",{ASPECTS[a]['field']}" for a in found)
 
 
-def card(doc, rank, system, text):
+def nearest(doc, place):
+    """P3: the nearest POI of each concept that the query asks for near the listing, with its distance."""
+    if not place:
+        return []
+    lat, lon = map(float, doc["location"].split(","))
+    out = []
+    for concept in place["concepts"]:
+        tree, rows = NEAREST.get((doc.get("city"), concept), (None, None))
+        if tree is None:
+            continue
+        distance, i = tree.query(gf.dp.to_xyz(np.array([lat]), np.array([lon])))
+        row = rows.iloc[int(np.ravel(i)[0])]
+        out.append({"name": row["name"] if isinstance(row["name"], str) else CONCEPT_NAMES[concept],
+                    "type": row["type"], "category": row["category"], "concept": CONCEPT_NAMES[concept],
+                    "distance": round(float(np.ravel(distance)[0])), "lat": row["latitude"], "lon": row["longitude"]})
+    return out
+
+
+def card(doc, rank, system, text, place=None):
     wanted, stemmed = query_words(system, text)
     lat, lon = map(float, doc["location"].split(","))
     reviews = doc.get("top_reviews", {"numFound": 0, "docs": []})
@@ -348,6 +404,7 @@ def card(doc, rank, system, text):
         "matching_reviews": reviews["numFound"],
         "reviews": [review(r, doc, wanted, stemmed) for r in reviews["docs"]],
         "poi": poi(evidence, doc["id"]) if evidence else None,
+        "location": nearest(doc, place),
         "signals": [{"aspect": ASPECT_NAMES.get(a, a), "value": round(doc[ASPECTS[a]["field"]], 2)}
                     for a in detect(text, ASPECTS) if ASPECTS[a]["field"] in doc],
     }
@@ -372,22 +429,24 @@ def options():
 @app.get("/api/search")
 def api_search():
     """The cards: the first results with the reviews and the POI that best match the query."""
-    system, text, filters, near_q = read_form()
+    system, text, filters, near_q, place = read_form()
     start = time.perf_counter()
-    response = search(system, text, filters, near_q, card_fields(system, text), CARDS, children=3)
+    response = search(system, text, with_place(filters, place), near_q, card_fields(system, text), CARDS, children=3)
     seconds = time.perf_counter() - start
     return jsonify(found=response["numFound"], seconds=round(seconds, 2),
+                   location=place and {"concepts": [CONCEPT_NAMES[c] for c in place["concepts"]],
+                                       "municipalities": place["municipalities"], "radius": gf.RADIUS_M},
                    near_ignored=bool(near_q) and not SYSTEMS[system]["nested"]["pois"],
                    aspects=[ASPECT_NAMES.get(a, a) for a in detect(text, ASPECTS)], boosts=boosts(system),
-                   results=[card(d, i, system, text) for i, d in enumerate(response["docs"], 1)])
+                   results=[card(d, i, system, text, place) for i, d in enumerate(response["docs"], 1)])
 
 
 @app.get("/api/points")
 def api_points():
     """What the page asks for after the cards, as it is slower: the remaining results for the map, as
     [id, lat, lon, price, rank], and the rank of each card in the baseline (null if it is not in its top DEPTH)."""
-    system, text, filters, near_q = read_form()
-    docs = search(system, text, filters, near_q, "id,location,price,score", DEPTH)["docs"]
+    system, text, filters, near_q, place = read_form()
+    docs = search(system, text, with_place(filters, place), near_q, "id,location,price,score", DEPTH)["docs"]
     ranks = None
     if system != BASELINE:
         baseline = search(BASELINE, text, filters, near_q, "id,score", DEPTH)["docs"]
@@ -401,14 +460,15 @@ def api_points():
 @app.get("/api/listing/<listing_id>")
 def api_listing(listing_id):
     """One result of a search (same parameters) with all its POIs, nearest first."""
-    system, text, filters, near_q = read_form()
-    response = search(system, text, [*filters, "{!term f=id v=$listing_id}"], near_q, card_fields(system, text), 1,
+    system, text, filters, near_q, place = read_form()
+    response = search(system, text, [*with_place(filters, place), "{!term f=id v=$listing_id}"], near_q,
+                      card_fields(system, text), 1,
                       children=3, params={"listing_id": listing_id})
     if not response["docs"]:
         abort(404, "Alojamento não encontrado nesta pesquisa.")
     pois = lookup(BASELINE, "doc_type:poi", ["{!term f=_nest_parent_ v=$listing_id}"],
                   "id,poi_name,category,type,distance_m", 1000, sort="distance_m asc", listing_id=listing_id)
-    return jsonify(listing=card(response["docs"][0], number("rank", int), system, text),
+    return jsonify(listing=card(response["docs"][0], number("rank", int), system, text, place),
                    pois=[poi(d, listing_id) for d in pois["docs"]])
 
 
@@ -417,7 +477,7 @@ def api_reviews(listing_id):
     """The next REVIEWS reviews of a listing that match the query, from position `start` (0 is the best). They come
     in the order of the cards (the score of the system's review query), so the page asks for start=3 after the 3 of
     the card."""
-    system, text, _, _ = read_form()
+    system, text, _, _, _ = read_form()
     review_q = SYSTEMS[system]["query"]["params"].get("review_q")
     if not review_q:
         abort(404, "Este sistema não tem as reviews dos alojamentos.")
@@ -468,6 +528,20 @@ def solr_down(error):
     return jsonify(error="O Solr não responde. Liga-o com: make solr-up"), 502
 
 
+def load_location():
+    """P3: the parser, the distances of every listing and a KD-tree of the POIs of each concept per city."""
+    global GEO
+    GEO = Geo()
+    pois = pd.read_csv(ROOT / "data" / "processed" / "pois_clean.csv",
+                       usecols=["city", "name", "category", "type", "latitude", "longitude"])
+    for city in pois["city"].unique():
+        for concept, types in gf.CONCEPTS.items():
+            rows = pois[(pois["city"] == city) & pois["type"].isin(types)].reset_index(drop=True)
+            if len(rows):
+                NEAREST[(city, concept)] = (cKDTree(gf.dp.to_xyz(rows["latitude"].to_numpy(),
+                                                                 rows["longitude"].to_numpy())), rows)
+
+
 def load_pois():
     path = ROOT / "data" / "processed" / "pois_clean.csv"
     if not path.exists():
@@ -483,6 +557,7 @@ if __name__ == "__main__":
     args = ap.parse_args()
     SOLR = args.solr.rstrip("/")
     POIS = load_pois()
+    load_location()
     content_words("warm up")  # loads scikit-learn now and not in the first search
     try:
         from scripts.p1.p1_experiment import load_cross_encoder

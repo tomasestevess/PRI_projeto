@@ -148,7 +148,9 @@ function drawCard(data) {
     data.reviews.length ? reviewLine(data.reviews[0])
       : data.description.length ? el("p", {className: "quote"}, marked(data.description), " ",
                                      el("span", {className: "source"}, "Descrição")) : null,
-    data.poi ? el("p", {className: "near"}, el("b", {}, data.poi.name), ` (${poiType(data.poi)}) a ${data.poi.distance} m`)
+    data.location?.length ? data.location.map(p => el("p", {className: "near"}, el("b", {}, p.name),
+                                                       ` (${p.concept}) a ${p.distance} m`))
+      : data.poi ? el("p", {className: "near"}, el("b", {}, data.poi.name), ` (${poiType(data.poi)}) a ${data.poi.distance} m`)
       : null,
     data.signals.length ? signalLine(data.signals) : null);
   const element = el("li", {className: "card"}, photo, body);
@@ -347,6 +349,14 @@ function aspectNote(answer, system) {
     : ` Aspeto pedido: ${names} (este sistema não usa o sinal; o P4 aspetos usa).`;
 }
 
+// The place that P3 read from the query (final system): the concepts near the listing and the municipalities
+function locationNote(answer) {
+  const place = answer.location;
+  if (!place) return "";
+  const where = place.municipalities.length ? ` em ${place.municipalities.join(", ")}` : "";
+  return ` Localização lida da pesquisa: ${place.concepts.join(" e ")} a menos de ${place.radius} m${where}.`;
+}
+
 function showStatus(text, error = false) {
   $("status").textContent = text;
   $("status").classList.toggle("error", error);
@@ -397,7 +407,8 @@ async function search({keepView = false} = {}) {
       + `filtro “Perto de”. O ${systemName(options.baseline, true)}, com que é comparado, aplica-o.`;
     const system = params.get("system") || options.baseline;
     showStatus(answer.found ? `${plural(answer.found, "resultado", "resultados")} em `
-      + `${answer.seconds.toLocaleString("pt-PT")} s com o ${systemName(system)}.` + aspectNote(answer, system)
+      + `${answer.seconds.toLocaleString("pt-PT")} s com o ${systemName(system)}.` + locationNote(answer)
+      + aspectNote(answer, system)
       : "Sem resultados. Tira um filtro ou usa outras palavras.");
     drawLegend();
     if (cards.size && !keepView) {
