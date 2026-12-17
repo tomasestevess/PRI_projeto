@@ -121,7 +121,8 @@ p2: solr-up
 	$(PYTHON) scripts/solr/check_queries.py
 	$(PYTHON) scripts/synonyms_wiki_ablation.py $(ARGS)
 
-# Evaluation: SET=in (IN1-IN4, default) or SET=test (test queries: own files, never used for tuning)
+# Evaluation: SET=in (IN1-IN4, default), SET=test (test queries: own files, never used for tuning) or SET=p3
+# (the location queries of P3: make runs SET=p3 -> make pool SET=p3 -> make judge SET=p3 RATER=A -> make qrels SET=p3)
 # make runs -> pool -> judge RATER=A -> qrels -> agreement -> evaluate
 SET ?= in
 ifeq ($(SET),test)
@@ -137,8 +138,15 @@ EVAL     := evaluation
 # The M2 pool (evaluation/pool.csv) is closed; new listings go to the M3 pool
 POOL     := $(EVAL)/pool_m3.csv
 CRITERIA := docs/relevance-criteria.md
+else ifeq ($(SET),p3)
+# P3: the five location queries (L01-L05), judged on their own, never used for tuning
+QUERIES  := scripts/queries/p3
+RUNS     := runs/p3
+EVAL     := evaluation/p3
+POOL     := $(EVAL)/pool.csv
+CRITERIA := docs/p3-relevance-criteria.md
 else
-$(error SET must be in or test)
+$(error SET must be in, test or p3)
 endif
 
 define run_setups
@@ -154,7 +162,9 @@ endef
 # Runs every system and ablation of the set (details in the README) and validates queries and runs
 runs: solr-up
 	$(PYTHON) scripts/solr/check_queries.py
-ifeq ($(SET),test)
+ifeq ($(SET),p3)
+	$(PYTHON) scripts/p3/run_p3.py --queries $(QUERIES) --out $(RUNS)
+else ifeq ($(SET),test)
 	$(call run_setups,setup2 dense,$(QUERIES)/*.$$s.json)
 	$(PYTHON) scripts/m3_runs.py --queries "$(QUERIES)/*.{setup}.json" --out $(RUNS) --latency $(EVAL)/latency.csv \
 		--only setup2_aspects
@@ -227,7 +237,9 @@ p1-evaluate:
 # already in the M3 pool are kept, so rerunning it only adds new ones; the runs that brought each listing are in
 # evaluation/pool_m3_sources.csv
 pool:
-ifeq ($(SET),test)
+ifeq ($(SET),p3)
+	$(PYTHON) scripts/p3/make_pool_p3.py --out $(POOL)
+else ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run \
 		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL) \
@@ -246,7 +258,7 @@ judge:
 
 # SET=in merges the M2 and M3 pools into one qrels
 qrels:
-ifeq ($(SET),test)
+ifneq ($(filter $(SET),test p3),)
 	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) --dir $(EVAL)
 else
 	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/pool.csv $(POOL)
@@ -261,7 +273,11 @@ agreement:
 # are frozen with their qrels (evaluation/qrels_m2.txt): python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt
 M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run
 evaluate:
-ifeq ($(SET),test)
+ifeq ($(SET),p3)
+	$(PYTHON) scripts/evaluation/evaluate.py --qrels $(EVAL)/qrels.txt --baseline p3_v0 --ks 10 20 --out $(EVAL) \
+		--runs $(RUNS)/p3_v0.run $(RUNS)/p3_vm.run $(RUNS)/p3_v1.run $(RUNS)/p3_v1_nofallback.run $(RUNS)/p3_v2.run \
+		$(RUNS)/p3_v3.run
+else ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/evaluate.py --qrels $(EVAL)/qrels.txt --baseline setup2 --ks 10 --out $(EVAL) \
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run
 else
