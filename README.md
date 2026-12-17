@@ -38,7 +38,7 @@ For a quick test: `make index ARGS="--limit 500"`. `make index ARGS="--schema-on
 
 **make app**: starts Solr if needed and the search interface at http://127.0.0.1:5000 (see [Search interface](#search-interface)). Run `make index` first; another port: `make app ARGS="--port 5001"`.
 
-**P1 negation experiment**: setup 2 indexes elevator amenity and polarity signals (with newest-review precedence), and `scripts/p1/p1_experiment.py` writes baseline, amenity, rules, and optional cross-encoder TREC runs. Reindex setup 2 after changing the scoring or schema. The commands (`make p1-test`, `make p1`, `make p1-xenc`, `make p1-pool`, `make p1-evaluate`), optional model dependency, independent top-50 audit and evaluation steps are in [docs/p1-negation.md](docs/p1-negation.md); the evaluation methodology and results are in [docs/p1-evaluation.md](docs/p1-evaluation.md).
+**P1 negation experiment**: setup 2 indexes elevator amenity and polarity signals (with newest-review precedence), and `scripts/p1/p1_experiment.py` writes baseline, amenity, rules, and optional cross-encoder TREC runs. Reindex setup 2 after changing the scoring or schema. The commands (`make p1-test`, `make p1`, `make p1-xenc`, `make p1-evaluate`), optional model dependency, independent top-50 audit and evaluation steps are in [docs/p1-negation.md](docs/p1-negation.md); the evaluation methodology and results are in [docs/p1-evaluation.md](docs/p1-evaluation.md).
 
 ### P2: synonyms and Wikipedia in English
 
@@ -48,10 +48,9 @@ Setup 3 (`configs/setup3.json`, core `airbnb_s3`) is setup 2 plus English synony
 make translate-wikipedia   # data/processed/wikipedia_en.jsonl, same models as the reviews (~15 min, resumes)
 make index-p2              # reindexes only airbnb_s3 (needs reviews_en.jsonl, like setup 2)
 make p2                    # MAP and P@50 per need: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv)
-make pool-p2               # the new top-50 listings not judged yet (evaluation/p2/pool.csv)
-make judge RATER=A ARGS="--pool evaluation/p2/pool.csv --setup configs/setup3.json"
-make agreement ARGS="--pool evaluation/p2/pool.csv"
-make qrels && make p2      # the qrels include evaluation/p2/pool.csv; evaluate again
+make pool                  # the new top-50 listings not judged yet go to the M3 pool (evaluation/pool_m3.csv)
+make judge RATER=A         # each rater with their own letter
+make qrels && make p2      # evaluate again on the merged qrels
 ```
 
 To run the complete exploratory analysis and regenerate the CSV tables and PDF figures:

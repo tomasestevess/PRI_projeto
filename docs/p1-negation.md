@@ -109,15 +109,13 @@ in the latency and signal CSVs.
 
 ## 3. Judge and evaluate
 
-Add P1 top-50 results to the existing pool while keeping earlier judgements:
+Add the P1 top-50 results that are not judged yet to the M3 pool, `evaluation/pool_m3.csv`, shared by every new system:
 
 ```bash
-make p1-pool
-# or: python scripts/evaluation/make_pool.py --runs runs/setup1.run runs/setup2.run \
-#       --extra-runs "runs/p1-*.run" --keep evaluation/pool.csv
+make pool
 ```
 
-Judge any newly added listings with the existing `make judge RATER=A` workflow, then update qrels with `make qrels`.
+Judge them with `make judge RATER=<your letter>`, then update qrels with `make qrels`, which merges the M2 and M3 pools.
 Evaluate setup 2 and the P1 runs together on the same qrels and build the ablation summary:
 
 ```bash

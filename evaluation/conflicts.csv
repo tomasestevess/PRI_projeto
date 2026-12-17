@@ -180,3 +180,5 @@ IN4,listing_428785,A=1; B=0; C=0; D=1,1,yes
 IN4,listing_597638845600712801,A=0; B=1; C=0; D=1,0,yes
 IN4,listing_619755,A=1; B=0; C=0; D=0,0,majority
 IN4,listing_678954023743222665,A=0; B=1; C=0; D=1,0,yes
+IN1,listing_903453387492128603,A=0; D=1,0,"no (tie, kept 0)"
+IN2,listing_867502016150767048,C=1; D=0,0,"no (tie, kept 0)"

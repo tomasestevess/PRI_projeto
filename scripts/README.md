@@ -23,7 +23,7 @@ scripts/
 | Run setup 1 and 2 queries | `make run-queries` |
 | P1 unit tests | `make p1-test` or `python scripts/p1/test_p1.py` |
 | P1 variants | `make p1`, `make p1-xenc` |
-| P1 pool and evaluation | `make p1-pool`, `make p1-evaluate` |
+| P1 evaluation (its listings are in the M3 pool, `make pool`) | `make p1-evaluate` |
 | Tie ablation | `make tie-ablation` |
 | Build pool and judge | `make pool`, `make judge RATER=A`, `make qrels` |
 | Agreement and main evaluation | `make agreement`, `make evaluate` |

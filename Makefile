@@ -32,7 +32,7 @@ clean:
 	rm -rf data analysis/figures analysis/tables
 
 .PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation runs pool judge qrels agreement evaluate app \
-	translate-wikipedia index-p2 p2 pool-p2 p1-test p1 p1-xenc p1-pool p1-evaluate
+	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate
 
 # Downloads to data/raw/; existing files are skipped, so reruns resume
 collect: $(FILES)
@@ -120,12 +120,6 @@ p2: solr-up
 	$(PYTHON) scripts/solr/check_queries.py
 	$(PYTHON) scripts/synonyms_wiki_ablation.py $(ARGS)
 
-# New top-50 listings of the P2 runs (evaluation/p2/pool.csv), judged with
-# make judge RATER=A ARGS="--pool evaluation/p2/pool.csv --setup configs/setup3.json"
-pool-p2:
-	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup3.json --query-setup setup2 --runs runs/p2/*.run --tfidf-n 0 \
-		--exclude evaluation/pool.csv --out evaluation/p2/pool.csv
-
 # Evaluation: SET=in (IN1-IN4, default) or SET=test (test queries: own files, never used for tuning)
 # make runs -> pool -> judge RATER=A -> qrels -> agreement -> evaluate
 SET ?= in
@@ -199,18 +193,16 @@ p1-xenc: solr-up
 		$(PYTHON) scripts/p1/p1_experiment.py --variant $$v || exit 1; \
 	done
 
-# Adds the top 50 of every P1 run to the judgment pool, keeping earlier judgments.
-p1-pool: solr-up
-	$(PYTHON) scripts/evaluation/make_pool.py --runs runs/setup1.run runs/setup2.run \
-		--extra-runs "runs/p1-*.run" --keep evaluation/pool.csv
-
 # Evaluates setup 2 and all P1 runs on the same qrels, then builds evaluation/p1_summary.{csv,md}.
 p1-evaluate:
 	$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/qrels.txt \
 		--runs $(P1_RUNS) runs/setup2.run --out evaluation/p1
 	$(PYTHON) scripts/p1/p1_report.py
 
-# SET=in: top 50 of the M3 systems and top 10 of the ablations, without the listings of the M2 and P2 pools
+# SET=in: one M3 pool for every new system (dense, hybrid and each proposal): the top 50 of the systems and of the
+# P1 and P2 variants and the top 10 of the other ablations, without the listings of the closed M2 pool. Listings
+# already in the M3 pool are kept, so rerunning it only adds new ones; the runs that brought each listing are in
+# evaluation/pool_m3_sources.csv
 pool:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
@@ -218,7 +210,8 @@ ifeq ($(SET),test)
 		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL)
 else
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
-		--exclude evaluation/pool.csv evaluation/p2/pool.csv --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
+		--keep $(wildcard $(POOL)) --exclude evaluation/pool.csv \
+		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run $(wildcard runs/p1-*.run runs/p2/*.run) \
 		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
@@ -227,12 +220,12 @@ judge:
 	$(PYTHON) scripts/evaluation/judge.py --rater $(RATER) --pool $(POOL) --criteria $(CRITERIA) --queries $(QUERIES) \
 		--out $(EVAL)/judgements_$(RATER).csv --independent $(ARGS)
 
-# SET=in merges the M2, P2 and M3 pools into one qrels
+# SET=in merges the M2 and M3 pools into one qrels
 qrels:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) --dir $(EVAL)
 else
-	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/pool.csv $(wildcard evaluation/p2/pool.csv $(POOL))
+	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/pool.csv $(POOL)
 endif
 
 # ARGS="--pool evaluation/pool.csv" for the M2 pool; ARGS="--pairs" adds each pair of raters

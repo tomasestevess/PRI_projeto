@@ -29,7 +29,7 @@ setup 2 and is applied the same way to every need. The variant **off + pt is set
 ## Results before judging the new listings (15 Dec 2026)
 
 The top 50 of the new variants have 34 listings that were never judged (IN1 10, IN2 10, IN3 1, IN4 13). Here they count
-as not relevant, so the variants with more of them are penalised. They are in `evaluation/p2/pool.csv`, to be judged.
+as not relevant, so the variants with more of them are penalised. They are in the M3 pool, `evaluation/pool_m3.csv`, to be judged.
 "MAP judged" is the MAP of each run without its unjudged listings: it favours the runs with more of them, so it is not
 a fair comparison either, but when it ranks the variants differently from MAP the difference may come from missing
 judgements.
@@ -72,7 +72,7 @@ AP and P@50 per need:
 ## To finish
 
 1. Judge the 34 new listings, every rater, as in M2:
-   `make judge RATER=A ARGS="--independent --pool evaluation/p2/pool.csv --setup configs/setup3.json"`.
+   `make judge RATER=<your letter>`.
    The evidence shown also has the reviews that match through a synonym (e.g. "lift" for IN4).
-2. `make qrels` (it merges `evaluation/pool.csv` and `evaluation/p2/pool.csv`), then `make p2` again and update the
+2. `make qrels` (it merges the M2 and M3 pools), then `make p2` again and update the
    tables above.

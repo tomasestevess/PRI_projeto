@@ -20,7 +20,7 @@ A avaliação foi feita em seis etapas:
 1. **Indexação do setup 2 com os campos da P1.** O setup 2 do Solr foi reindexado com os campos auxiliares `has_elevator`, `elevator_desc_score`, `elevator_review_score` e `elevator_score`. A reindexação é obrigatória sempre que as regras de scoring ou o schema mudam, porque estes campos são calculados durante a indexação.
 2. **Retrieval dos candidatos.** Para cada uma das quatro necessidades (IN1–IN4), o setup 2 devolve até 1000 listings usando a query definida em `scripts/queries/in*.setup2.json`. A P1 não altera a query nem o índice do Solr: atua apenas sobre essa lista de candidatos.
 3. **Reranking em Python.** Cada variante reordena os candidatos — ou mantém a ordem base, no caso de `p1-baseline` — e escreve um ficheiro TREC (`runs/p1-<variante>.run`) com uma linha por resultado, incluindo rank e score.
-4. **Construção do pool e julgamento.** `make p1-pool` adiciona ao pool os top-50 de `runs/setup1.run`, `runs/setup2.run` e de todas as runs `runs/p1-*.run`, preservando o pool e os julgamentos anteriores. O pool builder acrescenta ainda, por necessidade, até 10 candidatos escolhidos por TF-IDF entre os ranks 51–200 dos runs principais, para reduzir o risco de deixar fora listings relevantes. Os listings são mostrados aos avaliadores sem indicar a run ou o rank de origem; a proveniência fica em `evaluation/pool_sources.csv`.
+4. **Construção do pool e julgamento.** `make pool` junta ao pool do M3 (`evaluation/pool_m3.csv`, comum a todos os sistemas novos) os top-50 de todas as runs `runs/p1-*.run` que ainda não estão avaliados. Os primeiros 58 listings da P1 incluíram ainda 4 candidatos escolhidos por TF-IDF entre os ranks 51–200. Os listings são mostrados aos avaliadores sem indicar a run ou o rank de origem; a proveniência fica em `evaluation/pool_m3_sources.csv`.
 5. **Qrels.** Quatro avaliadores (A–D) julgam os listings do pool com relevância binária (0/1). `make qrels` combina os julgamentos por maioria; quando só existe um julgamento, usa esse julgamento. Os casos sem unanimidade vão para `evaluation/conflicts.csv`; empates não resolvidos contam como não relevantes até serem decididos em `evaluation/resolutions.csv`.
 6. **Cálculo das métricas e relatório.** `scripts/evaluation/evaluate.py` lê os qrels e as runs, calcula as métricas por necessidade e a média (`all` = MAP), compara cada run com `p1-baseline`, gera curvas precisão–recall e escreve `evaluation/p1/metrics.csv`, `evaluation/p1/comparison.csv` e as figuras. `scripts/p1/p1_report.py` junta essas métricas ao audit de negação e à latência em `evaluation/p1_summary.{csv,md}`.
 
@@ -213,7 +213,7 @@ make p1
 make p1-xenc
 
 .venv/bin/python -m pip install pytrec_eval-terrier
-make p1-pool
+make pool
 make judge RATER=A
 make qrels
 make p1-evaluate
