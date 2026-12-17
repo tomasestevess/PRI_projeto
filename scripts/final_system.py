@@ -95,7 +95,9 @@ def rerank(solr, core, setup, query, ids, model=None, xenc_depth=100, children=1
     elevator = ELEVATOR_QUERY_RE.search(query["query"]) is not None
     if not (elevator or model):
         return list(ids)
-    found = fetch(solr, core, ids)
+    # The rules read every listing; the cross-encoder only the top xenc_depth, and keeps the order of the rest, so
+    # without the rules only those are fetched (reading the fields of all ~2000 fused listings took over a second)
+    found = fetch(solr, core, ids if elevator else ids[:xenc_depth])
     docs = [found.get(docid, {"id": docid}) for docid in ids]
     if model:
         attach_children(solr, setup, query, docs[:xenc_depth], children)
