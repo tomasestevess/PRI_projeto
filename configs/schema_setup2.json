@@ -41,9 +41,9 @@
         },
         "filters": [
           {
+            "name": "stop",
             "ignoreCase": "true",
-            "words": "lang/stopwords_en.txt",
-            "name": "stop"
+            "words": "lang/stopwords_en.txt"
           },
           {
             "name": "asciiFolding"
@@ -69,9 +69,9 @@
         },
         "filters": [
           {
+            "name": "stop",
             "ignoreCase": "true",
-            "words": "lang/stopwords_en.txt",
-            "name": "stop"
+            "words": "lang/stopwords_en.txt"
           },
           {
             "name": "asciiFolding"
@@ -105,10 +105,10 @@
             "name": "lowercase"
           },
           {
-            "format": "snowball",
-            "ignoreCase": "true",
             "words": "lang/stopwords_pt.txt",
-            "name": "stop"
+            "name": "stop",
+            "format": "snowball",
+            "ignoreCase": "true"
           },
           {
             "name": "asciiFolding"
@@ -127,10 +127,10 @@
             "name": "lowercase"
           },
           {
-            "format": "snowball",
-            "ignoreCase": "true",
             "words": "lang/stopwords_pt.txt",
-            "name": "stop"
+            "name": "stop",
+            "format": "snowball",
+            "ignoreCase": "true"
           },
           {
             "name": "asciiFolding"

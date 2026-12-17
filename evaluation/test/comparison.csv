@@ -35,3 +35,15 @@ p4_aspects,setup2,T09,-0.2,-0.1585,-0.1427,loss
 p4_aspects,setup2,T10,0.7,0.6875,0.6705,win
 p4_aspects,setup2,T11,0.1,0.0734,0.4828,win
 p4_aspects,setup2,all,0.0727,0.0378,0.2872,
+final,setup2,T01,-0.1,-0.2322,0.1965,win
+final,setup2,T02,0.0,0.0,0.2653,win
+final,setup2,T03,0.1,0.0784,0.4748,win
+final,setup2,T04,0.0,0.0,0.0767,win
+final,setup2,T05,0.2,0.1077,0.4751,win
+final,setup2,T06,0.0,-0.1253,0.228,win
+final,setup2,T07,0.0,-0.0223,0.2255,win
+final,setup2,T08,0.0,0.0067,0.2067,win
+final,setup2,T09,-0.2,-0.1585,-0.1427,loss
+final,setup2,T10,0.7,0.6875,0.6705,win
+final,setup2,T11,0.1,0.0734,0.4828,win
+final,setup2,all,0.0727,0.0378,0.2872,

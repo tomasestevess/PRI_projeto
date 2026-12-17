@@ -1,0 +1,81 @@
+"""Run of the final system: setup 2 with the aspect signals, re-ranked by the elevator rules
+of P1 on queries that ask for an elevator, then fused with the dense run by RRF.
+
+The aspect run is the lexical part of P4 (runs/setup2_aspects.run). On a query that asks for
+an elevator, its ranking is re-ranked as the "rules" variant of P1 does with setup 2: the
+reciprocal rank plus 0.20 times the indexed polarity of the description and the reviews.
+Other queries keep the aspect ranking. The result replaces setup 2 in RRF with the dense run
+(scripts/hybrid.py, k=60, depth 100), as in the hybrid system.
+
+    python scripts/final_system.py --base runs/setup2_aspects.run --queries scripts/queries \
+        --out runs/final_lexical.run
+    python scripts/hybrid.py --runs runs/final_lexical.run runs/dense.run --out runs/final.run --name final
+"""
+import argparse
+import json
+import sys
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.p1.p1_experiment import ELEVATOR_QUERY_RE, rank_documents  # noqa: E402
+
+FIELDS = "id,has_elevator,elevator_desc_score,elevator_review_score,elevator_score"
+
+
+def read_run(path):
+    runs = defaultdict(list)
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        qid, _, docid, rank, *_ = line.split()
+        runs[qid].append((int(rank), docid))
+    return {qid: [docid for _, docid in sorted(rows)] for qid, rows in runs.items()}
+
+
+def fetch(solr, core, ids):
+    body = urllib.parse.urlencode({
+        "q": "{!terms f=id}" + ",".join(ids), "fq": "doc_type:listing",
+        "fl": FIELDS, "rows": len(ids), "wt": "json",
+    }).encode()
+    request = urllib.request.Request(f"{solr}/{core}/select", body,
+                                     {"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(request) as response:
+        docs = json.load(response)["response"]["docs"]
+    return {doc["id"]: doc for doc in docs}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--base", default="runs/setup2_aspects.run")
+    ap.add_argument("--queries", default="scripts/queries", help="folder with the <qid>.setup2.json files")
+    ap.add_argument("--out", default="runs/final_lexical.run")
+    ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")
+    ap.add_argument("--core", default="airbnb_s2")
+    ap.add_argument("--rules-weight", type=float, default=0.20)
+    ap.add_argument("--description-weight", type=float, default=0.60)
+    args = ap.parse_args()
+
+    base = read_run(args.base)
+    lines = []
+    for qid in sorted(base):
+        query = json.loads((Path(args.queries) / f"{qid.lower()}.setup2.json").read_text(encoding="utf-8"))
+        ids = base[qid]
+        if ELEVATOR_QUERY_RE.search(query["query"]):
+            found = fetch(args.solr.rstrip("/"), args.core, ids)
+            docs = [found.get(docid, {"id": docid}) for docid in ids]
+            ids = [doc["id"] for doc in rank_documents(
+                docs, "rules", query["query"], amenity_weight=0.0, rules_weight=args.rules_weight,
+                description_weight=args.description_weight, xenc_weight=0.0, xenc_depth=1)]
+            print(f"{qid}: elevator query, {len(ids)} listings re-ranked by the rules")
+        lines += [f"{qid} Q0 {docid} {rank} {len(ids) - rank + 1} final_lexical"
+                  for rank, docid in enumerate(ids, 1)]
+    Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()

@@ -159,6 +159,8 @@ ifeq ($(SET),test)
 		--only setup2_aspects
 	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run --out $(RUNS)/hybrid.run --name hybrid
 	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2_aspects.run $(RUNS)/dense.run --out $(RUNS)/p4_aspects.run --name p4_aspects
+	$(PYTHON) scripts/final_system.py --base $(RUNS)/setup2_aspects.run --queries $(QUERIES) --out $(RUNS)/final_lexical.run
+	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/final_lexical.run $(RUNS)/dense.run --out $(RUNS)/final.run --name final
 	$(PYTHON) scripts/solr/check_queries.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
 else
 	$(call run_setups,$(SETUPS),$(foreach n,$(QUERY_IDS),$(QUERIES)/in$(n).$$s.json))
@@ -166,6 +168,8 @@ else
 	$(PYTHON) scripts/m3_runs.py
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --out runs/hybrid.run --name hybrid
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2_aspects.run runs/dense.run --out runs/p4_aspects.run --name p4_aspects
+	$(PYTHON) scripts/final_system.py --base runs/setup2_aspects.run --queries $(QUERIES) --out runs/final_lexical.run
+	$(PYTHON) scripts/hybrid.py --runs runs/final_lexical.run runs/dense.run --out runs/final.run --name final
 	for k in 10 100; do \
 		$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --k $$k --out runs/m3/hybrid_k$$k.run --name hybrid_k$$k || exit 1; \
 	done
@@ -193,11 +197,18 @@ p1-xenc: solr-up
 		$(PYTHON) scripts/p1/p1_experiment.py --variant $$v || exit 1; \
 	done
 
-# Evaluates setup 2 and all P1 runs on the same qrels, then builds evaluation/p1_summary.{csv,md}.
+# Evaluates setup 2 and all P1 runs on the same qrels, then builds evaluation/p1_summary.{csv,md}; then each P1 run
+# in place of setup 2 in the hybrid system (RRF with the dense run), against the hybrid system (evaluation/m3_p1).
 p1-evaluate:
 	$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/qrels.txt \
 		--runs $(P1_RUNS) runs/setup2.run --out evaluation/p1
 	$(PYTHON) scripts/p1/p1_report.py
+	for v in amenity rules-desc rules xenc all; do \
+		$(PYTHON) scripts/hybrid.py --runs runs/p1-$$v.run runs/dense.run --out runs/m3_p1/hybrid_p1-$$v.run \
+			--name hybrid_p1-$$v || exit 1; \
+	done
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/hybrid.run $(wildcard runs/m3_p1/hybrid_p1-*.run) \
+		runs/p4_aspects.run runs/final.run --baseline hybrid --latex --out evaluation/m3_p1
 
 # SET=in: one M3 pool for every new system (dense, hybrid and each proposal): the top 50 of the systems and of the
 # P1 and P2 variants and the top 10 of the other ablations, without the listings of the closed M2 pool. Listings
@@ -211,7 +222,7 @@ ifeq ($(SET),test)
 else
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
 		--keep $(wildcard $(POOL)) --exclude evaluation/pool.csv \
-		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run $(wildcard runs/p1-*.run runs/p2/*.run) \
+		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/p1-*.run runs/p2/*.run) \
 		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
@@ -235,11 +246,11 @@ agreement:
 # SET=in: the M3 setups and each ablation against setup 2 (evaluation/m3*/), on the current qrels, and the change
 # of the M2 setups from the M2 qrels to these (evaluation/m3/qrels_change.csv). The M2 metrics (evaluation/metrics.csv)
 # are frozen with their qrels (evaluation/qrels_m2.txt): python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt
-M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run
+M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run
 evaluate:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/evaluate.py --qrels $(EVAL)/qrels.txt --baseline setup2 --ks 10 --out $(EVAL) \
-		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
+		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run
 else
 	$(PYTHON) scripts/evaluation/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --latex --out evaluation/m3
 	$(PYTHON) scripts/qrels_change.py
