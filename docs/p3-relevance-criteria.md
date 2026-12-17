@@ -13,7 +13,7 @@ query files.
 
 ## Parameters fixed before the first run
 
-These come from `scripts/geo_features.py` and `scripts/query_parser.py`. They are not changed after the runs.
+These come from `scripts/p3/geo_features.py` and `scripts/p3/query_parser.py`. They are not changed after the runs.
 
 | Parameter | Value |
 |---|---|

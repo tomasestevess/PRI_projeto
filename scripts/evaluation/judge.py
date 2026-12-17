@@ -138,6 +138,9 @@ def screen(row, pos, total, rater, crit, current, words=()):
     if row.get("condition_pois"):
         print("\nPOIs that meet the need's condition (as in the setup 2 query), nearest first:")
         print(wrap(row["condition_pois"]))
+    if row.get("place_evidence"):  # P3 pools: the municipality and the measured distance the criteria use
+        print("\nPlace and distance (measured from the coordinates, the distance the criteria use):")
+        print(wrap(row["place_evidence"]))
     print(f"\nPOIs with words of the query, best first ({row['matching_pois'] or 0} match):")
     print(highlight(wrap(row["top_pois"]), words) if row["top_pois"] else "  (none)")
 

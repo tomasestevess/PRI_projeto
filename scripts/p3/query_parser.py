@@ -17,11 +17,11 @@ The rules are written here and are the same for every query, so they can be fixe
      "com", ...).
   4. Only the first place named is used. A place that is not in the data is ignored.
 
-Municipality names come from data/processed/geo_features.csv (python scripts/geo_features.py), so they are the ones
+Municipality names come from data/processed/geo_features.csv (python scripts/p3/geo_features.py), so they are the ones
 of the index. To teach the parser a word, add it to CONCEPT_WORDS, CUES or PLACE_ALIASES.
 
-Usage: python scripts/query_parser.py "family apartment close to the beach in Lisbon"
-       python scripts/query_parser.py --check      runs the examples of EXAMPLES and the queries of the M2
+Usage: python scripts/p3/query_parser.py "family apartment close to the beach in Lisbon"
+       python scripts/p3/query_parser.py --check      runs the examples of EXAMPLES and the queries of the M2
 """
 import argparse
 import json
@@ -32,7 +32,7 @@ from pathlib import Path
 
 import geo_features as gf
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 # Words of each concept of geo_features.CONCEPTS
 CONCEPT_WORDS = {
@@ -198,7 +198,7 @@ def main():
     ap.add_argument("--check", action="store_true", help="run the examples")
     args = ap.parse_args()
     if not gf.OUT.exists():
-        sys.exit(f"{gf.OUT} does not exist: run python scripts/geo_features.py first")
+        sys.exit(f"{gf.OUT} does not exist: run python scripts/p3/geo_features.py first")
     parser = QueryParser()
     if args.check:
         sys.exit(1 if check(parser) else 0)
