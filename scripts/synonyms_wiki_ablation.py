@@ -1,15 +1,15 @@
-"""P2: synonyms and Wikipedia in English. Compares the variants of setup 3 on the four information needs.
+"""P2: synonyms and Wikipedia in English. Compares the variants of p2_synonyms on the four information needs.
 
-Setup 3 (configs/setup3.json, core airbnb_s3) is setup 2 with two additions, tested alone and together:
+p2_synonyms (configs/p2_synonyms.json, core airbnb_p2) is setup 2 with two additions, tested alone and together:
   synonyms   English synonyms (SYNONYMS in solr_analysis.py) applied to the query, e.g. "elevator" also finds "lift".
              They are on the query side only, so they are switched on and off without reindexing: the script defines
-             the text field types of setup 3 without them, runs the variants, then with them.
+             the text field types of p2_synonyms without them, runs the variants, then with them.
   wiki       which Wikipedia text the POI query searches: `pt` the original (wikipedia_text, Portuguese analyser,
              as in setup 2), `en` the translation (wikipedia_text_en, English analyser, scripts/translate_wikipedia.py)
              or `both`. Only the qf of poi_text changes.
-The variant without synonyms and with `pt` is setup 2 on the core of setup 3, the reference of the comparison. Every
+The variant without synonyms and with `pt` is setup 2 on the core of p2_synonyms, the reference of the comparison. Every
 variant uses the query files of setup 2 (scripts/queries/inN.setup2.json) and is applied the same way to every need.
-At the end the core is left as configs/setup3.json defines it.
+At the end the core is left as configs/p2_synonyms.json defines it.
 
 Metrics (trec_metrics in evaluate.py, on evaluation/qrels.txt; listings without a judgement count as not relevant):
   ap, p10, p50   as in evaluate.py
@@ -20,10 +20,10 @@ Metrics (trec_metrics in evaluate.py, on evaluation/qrels.txt; listings without 
 
 Writes evaluation/p2/ablation.csv (one row per variant and need, plus "all" = mean over the needs) and runs/p2/*.run.
 The top 50 of the runs have listings that nobody judged: `make pool-p2` puts them in evaluation/p2/pool.csv, to be
-judged with `make judge RATER=A ARGS="--independent --pool evaluation/p2/pool.csv --setup configs/setup3.json"`;
+judged with `make judge RATER=A ARGS="--independent --pool evaluation/p2/pool.csv --setup configs/p2_synonyms.json"`;
 then `make qrels` and run this again.
 
-Usage: python scripts/synonyms_wiki_ablation.py [--setup configs/setup3.json] [--qrels evaluation/qrels.txt]
+Usage: python scripts/synonyms_wiki_ablation.py [--setup configs/p2_synonyms.json] [--qrels evaluation/qrels.txt]
 """
 import argparse
 import copy
@@ -61,7 +61,7 @@ def set_synonyms(solr, config, on):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--setup", default="configs/setup3.json")
+    ap.add_argument("--setup", default="configs/p2_synonyms.json")
     ap.add_argument("--queries", default="setup2", help="query files used: scripts/queries/inN.<this>.json")
     ap.add_argument("--qrels", default="evaluation/qrels.txt")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")

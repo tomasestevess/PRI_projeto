@@ -69,7 +69,7 @@ def with_synonyms(words, langs):
 
 
 def query_path(folder, qid, setup):
-    """The query file of a need for a setup, <qid>.<setup>.json; setup 3 has none and uses the one of setup 2."""
+    """The query file of a need for a setup, <qid>.<setup>.json; p2_synonyms has none and uses the one of setup 2."""
     path = Path(folder) / f"{qid.lower()}.{setup}.json"
     return path if path.exists() else Path(folder) / f"{qid.lower()}.setup2.json"
 

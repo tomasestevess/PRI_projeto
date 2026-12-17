@@ -111,10 +111,10 @@ index: solr-up data/processed/documents.jsonl $(VECTORS) $(SIGNALS)
 		$(PYTHON) -u scripts/solr/solr_index.py --setup configs/$$s.json --reset $(ARGS) || exit 1; \
 	done
 
-# P2: setup 3 = setup 2 + English synonyms + Wikipedia in English (configs/setup3.json, core airbnb_s3). Not in
+# P2: p2_synonyms = setup 2 + English synonyms + Wikipedia in English (configs/p2_synonyms.json, core airbnb_p2). Not in
 # make index, as it needs make translate-wikipedia
 index-p2: solr-up data/processed/documents.jsonl
-	$(PYTHON) -u scripts/solr/solr_index.py --setup configs/setup3.json --reset $(ARGS)
+	$(PYTHON) -u scripts/solr/solr_index.py --setup configs/p2_synonyms.json --reset $(ARGS)
 
 # P2 ablation: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv, runs/p2/)
 p2: solr-up
@@ -218,7 +218,8 @@ p1-evaluate:
 		$(PYTHON) scripts/hybrid.py --runs runs/p1-$$v.run runs/dense.run --out runs/m3_p1/hybrid_p1-$$v.run \
 			--name hybrid_p1-$$v || exit 1; \
 	done
-	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/hybrid.run $(wildcard runs/m3_p1/hybrid_p1-*.run) \
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/hybrid.run \
+		$(foreach v,amenity rules-desc rules xenc all,runs/m3_p1/hybrid_p1-$(v).run) \
 		runs/p4_aspects.run runs/final.run --baseline hybrid --latex --out evaluation/m3_p1
 
 # SET=in: one M3 pool for every new system (dense, hybrid and each proposal): the top 50 of the systems and of the

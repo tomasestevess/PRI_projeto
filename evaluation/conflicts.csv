@@ -180,5 +180,18 @@ IN4,listing_428785,A=1; B=0; C=0; D=1,1,yes
 IN4,listing_597638845600712801,A=0; B=1; C=0; D=1,0,yes
 IN4,listing_619755,A=1; B=0; C=0; D=0,0,majority
 IN4,listing_678954023743222665,A=0; B=1; C=0; D=1,0,yes
+IN1,listing_1468108900867885032,"A=0 (historic POIs; two recent reviews say the bedroom hears the street noise, as many as say quiet); C=1",0,"no (tie, kept 0)"
+IN1,listing_14964012,"A=0 (historic POIs, but most recent reviews complain about bars and construction noise); D=1",0,"no (tie, kept 0)"
+IN1,listing_2923070,"A=0 (historic POIs, but noise complaints (street, boiler, toilet) outnumber quiet reviews); D=1",0,"no (tie, kept 0)"
+IN1,listing_6465708,"A=0 (memorial at 201 m, but most reviews complain about construction noise); C=1",0,"no (tie, kept 0)"
+IN1,listing_665609514392844209,"A=0 (historic POIs, but reviews say very noisy street); D=1",0,"no (tie, kept 0)"
 IN1,listing_903453387492128603,A=0; D=1,0,"no (tie, kept 0)"
-IN2,listing_867502016150767048,C=1; D=0,0,"no (tie, kept 0)"
+IN2,listing_1616870520191783167,"A=0 (beach POIs, but no review mentions families or children); D=1",0,"no (tie, kept 0)"
+IN2,listing_867502016150767048,"A=1 (beach at 122 m; sleeps 4; one review good for a family of 4, another unhappy family); C=1; D=0",1,majority
+IN2,listing_893627760316169686,A=0 (no beach POI within 500 m); D=1,0,"no (tie, kept 0)"
+IN3,listing_1596570273447441346,A=1 (reviews: host responds quickly; small communication problem on arrival); D=0,0,"no (tie, kept 0)"
+IN3,listing_1660235141642496586,"A=0 (?, no reviews about check-in or the host); D=1",0,"no (tie, kept 0)"
+IN3,listing_1660239423141149871,"A=0 (?, no reviews); D=1",0,"no (tie, kept 0)"
+IN4,listing_1546514409330053671,"A=1 (elevator in the amenities; one review, no complaint); D=0",0,"no (tie, kept 0)"
+IN4,listing_20687165,"A=0 (elevator in the description, but the most recent reviews about it (2025) say it was out of order); D=1",0,"no (tie, kept 0)"
+IN4,listing_42559670,A=0 (no elevator in the building; the reviews mean the public elevator nearby); C=1,0,"no (tie, kept 0)"

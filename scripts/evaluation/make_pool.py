@@ -240,7 +240,7 @@ def main():
                          "are copied unchanged, and its sources (<pool>_sources.csv) are kept and extended with the "
                          "runs that also return the listing now")
     ap.add_argument("--query-setup", help="read the query files <qid>.<this>.json (default: the setup that gives the "
-                                          "evidence); setup 3 uses the query files of setup 2")
+                                          "evidence); p2_synonyms uses the query files of setup 2")
     ap.add_argument("--exclude", nargs="*", default=[],
                     help="earlier pool CSVs whose listings are left out of this pool (already judged there)")
     args = ap.parse_args()
