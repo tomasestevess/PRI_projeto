@@ -1,5 +1,5 @@
 {
-  "description": "IN4: Elevator mentioned in the description/amenities and not reported broken. (setup 3: same text and filters as setup 2, knn on the listing vectors.)",
+  "description": "IN4: Elevator mentioned in the description/amenities and not reported broken. (dense: same text and filters as setup 2, knn on the listing vectors.)",
   "query": "apartment with a functioning elevator",
   "filter": [
     "doc_type:listing"

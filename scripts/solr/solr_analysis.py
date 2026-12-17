@@ -11,8 +11,8 @@ Each entry of "analysis" has a `name` and a `kind`:
            (before the stop filter, so synonyms are written with their accents).
 
 Synonyms are stored in managed resources (one per language, `syn_<lang>`), loaded from SYNONYMS below.
-Setups 1 and 2 (M2) list none; setup 3 uses the English ones (scripts/synonyms_wiki_ablation.py compares it with
-and without them). They are single words: with sow=true (setup 2 and 3) eDisMax analyses each word of the query
+Setups 1 and 2 (M2) list none; p2_synonyms uses the English ones (scripts/synonyms_wiki_ablation.py compares it with
+and without them). They are single words: with sow=true (setup 2 and p2_synonyms) eDisMax analyses each word of the query
 alone, so a multi-word synonym such as "air conditioning" never matches.
 """
 import json
@@ -30,7 +30,7 @@ SYNONYMS = {
            ["quiet", "peaceful", "calm", "silent"], ["dirty", "filthy", "unclean"],
            ["broken", "faulty", "malfunctioning"], ["breakfast", "brunch"], ["noisy", "loud"],
            ["wifi", "internet"], ["metro", "subway"], ["elevator", "lift"],
-           # general travel vocabulary (setup 3): words that guests and hosts use for the same thing
+           # general travel vocabulary (p2_synonyms): words that guests and hosts use for the same thing
            ["monument", "landmark"], ["beach", "seaside"], ["children", "kids"],
            ["easy", "smooth", "effortless"], ["functioning", "working", "operational"]],
     "pt": [["ar condicionado", "ac", "climatização"], ["apartamento", "flat"],
