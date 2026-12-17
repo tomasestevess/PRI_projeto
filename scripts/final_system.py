@@ -1,5 +1,11 @@
-"""Run of the final system: setup 2 with the aspect signals, re-ranked by the elevator rules
-of P1 on queries that ask for an elevator, then fused with the dense run by RRF.
+"""Run of the final system: setup 2 with the aspect signals, optionally re-ranked by a cross-encoder
+(--xenc-model), re-ranked by the elevator rules of P1 on queries that ask for an elevator, then fused
+with the dense run by RRF.
+
+With --xenc-model, the top --xenc-depth (100) of the aspect run are reordered by the cross-encoder, as
+the "xenc" variant of P1 does with setup 2 (its input is the description, the amenities and the reviews
+of the listing that best match the query). The rules come after it, because the cross-encoder does not
+read negation reliably and the rules correct exactly that.
 
 The aspect run is the lexical part of P4 (runs/setup2_aspects.run). On a query that asks for
 an elevator, its ranking is re-ranked as the "rules" variant of P1 does with setup 2: the
@@ -10,6 +16,7 @@ Other queries keep the aspect ranking. The result replaces setup 2 in RRF with t
     python scripts/final_system.py --base runs/setup2_aspects.run --queries scripts/queries \
         --out runs/final_lexical.run
     python scripts/hybrid.py --runs runs/final_lexical.run runs/dense.run --out runs/final.run --name final
+    python scripts/final_system.py --xenc-model cross-encoder/ms-marco-TinyBERT-L2-v2 --out runs/final_xenc_lexical.run
 """
 import argparse
 import json
@@ -23,9 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.p1.p1_experiment import ELEVATOR_QUERY_RE, rank_documents  # noqa: E402
-
-FIELDS = "id,has_elevator,elevator_desc_score,elevator_review_score,elevator_score"
+from scripts.p1.p1_experiment import (  # noqa: E402
+    ELEVATOR_QUERY_RE, FIELDS, attach_children, load_cross_encoder, rank_documents, score_cross_encoder)
 
 
 def read_run(path):
@@ -57,16 +63,36 @@ def main():
     ap.add_argument("--core", default="airbnb_s2")
     ap.add_argument("--rules-weight", type=float, default=0.20)
     ap.add_argument("--description-weight", type=float, default=0.60)
+    ap.add_argument("--xenc-model", help="cross-encoder that reorders the top --xenc-depth (default: none)")
+    ap.add_argument("--xenc-depth", type=int, default=100)
+    ap.add_argument("--children", type=int, default=10, help="reviews per listing read by the cross-encoder")
+    ap.add_argument("--setup", default="configs/setup2.json")
     args = ap.parse_args()
+    solr = args.solr.rstrip("/")
+    setup = json.loads(Path(args.setup).read_text(encoding="utf-8"))
+    model = load_cross_encoder(args.xenc_model) if args.xenc_model else None
 
     base = read_run(args.base)
     lines = []
     for qid in sorted(base):
         query = json.loads((Path(args.queries) / f"{qid.lower()}.setup2.json").read_text(encoding="utf-8"))
         ids = base[qid]
-        if ELEVATOR_QUERY_RE.search(query["query"]):
-            found = fetch(args.solr.rstrip("/"), args.core, ids)
-            docs = [found.get(docid, {"id": docid}) for docid in ids]
+        elevator = ELEVATOR_QUERY_RE.search(query["query"]) is not None
+        if not (elevator or model):
+            lines += [f"{qid} Q0 {docid} {rank} {len(ids) - rank + 1} final_lexical"
+                      for rank, docid in enumerate(ids, 1)]
+            continue
+        found = fetch(solr, args.core, ids)
+        docs = [found.get(docid, {"id": docid}) for docid in ids]
+        if model:
+            attach_children(solr, setup, query, docs[: args.xenc_depth], args.children)
+            scores = score_cross_encoder(model, query["query"], docs, args.xenc_depth)
+            docs = rank_documents(docs, "xenc", query["query"], amenity_weight=0.0, rules_weight=0.0,
+                                  description_weight=args.description_weight, xenc_weight=0.0,
+                                  xenc_depth=args.xenc_depth, cross_scores=scores)
+            print(f"{qid}: top {args.xenc_depth} reordered by the cross-encoder")
+        ids = [doc["id"] for doc in docs]
+        if elevator:
             ids = [doc["id"] for doc in rank_documents(
                 docs, "rules", query["query"], amenity_weight=0.0, rules_weight=args.rules_weight,
                 description_weight=args.description_weight, xenc_weight=0.0, xenc_depth=1)]

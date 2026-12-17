@@ -217,12 +217,13 @@ p1-evaluate:
 pool:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
-		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run \
-		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL)
+		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run \
+		$(wildcard $(RUNS)/final_xenc.run $(RUNS)/final_rerank.run) --topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL) \
+		--keep $(wildcard $(POOL))
 else
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
 		--keep $(wildcard $(POOL)) --exclude evaluation/pool.csv \
-		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/p1-*.run runs/p2/*.run) \
+		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/final_xenc.run runs/final_rerank.run runs/p1-*.run runs/p2/*.run) \
 		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 

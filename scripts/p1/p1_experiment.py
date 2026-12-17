@@ -228,8 +228,10 @@ def attach_children(solr: str, setup: dict, query: dict, docs: list[dict], child
     ids = [doc["id"] for doc in docs if "top_reviews" not in doc]
     if not ids or children <= 0:
         return
-    request = {**query, "fields": "id", "limit": len(ids),
-               "filter": [*query.get("filter", []), "{!terms f=id}" + ",".join(ids)]}
+    # Only the ids select the listings (q=*:*), so a listing that does not match the lexical query, such as one
+    # found only by the dense setup, still gets its children; the child query is the same either way
+    request = {**query, "fields": "id", "limit": len(ids), "filter": ["{!terms f=id}" + ",".join(ids)],
+               "params": {**query.get("params", {}), "q": "*:*"}}
     found = {doc["id"]: doc for doc in run(solr, setup, request, children=children)["docs"]}
     for doc in docs:
         for key in ("top_reviews", "top_pois"):
