@@ -14,6 +14,7 @@ RAW      := data/raw
 UA       := FEUP-PRI-student-project/0.1
 DATE     := 2026-06-23
 PYTHON   := $(or $(wildcard .venv/bin/python .venv/Scripts/python.exe),$(shell python3 --version >/dev/null 2>&1 && echo python3 || echo python))
+XENC     := cross-encoder/ms-marco-TinyBERT-L2-v2
 CITIES   := porto lisboa
 AIRBNB_porto  := portugal/norte/porto
 AIRBNB_lisboa := portugal/lisbon/lisbon
@@ -159,8 +160,11 @@ ifeq ($(SET),test)
 		--only setup2_aspects
 	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run --out $(RUNS)/hybrid.run --name hybrid
 	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2_aspects.run $(RUNS)/dense.run --out $(RUNS)/p4_aspects.run --name p4_aspects
-	$(PYTHON) scripts/final_system.py --base $(RUNS)/setup2_aspects.run --queries $(QUERIES) --out $(RUNS)/final_lexical.run
-	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/final_lexical.run $(RUNS)/dense.run --out $(RUNS)/final.run --name final
+	mkdir -p $(RUNS)/m3
+	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2_aspects.run $(RUNS)/dense.run --depth 1000 \
+		--out $(RUNS)/m3/p4_aspects_depth1000.run --name p4_aspects_depth1000
+	$(PYTHON) scripts/final_system.py --base $(RUNS)/m3/p4_aspects_depth1000.run --queries $(QUERIES) --xenc-model $(XENC) \
+		--out $(RUNS)/final.run
 	$(PYTHON) scripts/solr/check_queries.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
 else
 	$(call run_setups,$(SETUPS),$(foreach n,$(QUERY_IDS),$(QUERIES)/in$(n).$$s.json))
@@ -168,8 +172,15 @@ else
 	$(PYTHON) scripts/m3_runs.py
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --out runs/hybrid.run --name hybrid
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2_aspects.run runs/dense.run --out runs/p4_aspects.run --name p4_aspects
-	$(PYTHON) scripts/final_system.py --base runs/setup2_aspects.run --queries $(QUERIES) --out runs/final_lexical.run
-	$(PYTHON) scripts/hybrid.py --runs runs/final_lexical.run runs/dense.run --out runs/final.run --name final
+	$(PYTHON) scripts/hybrid.py --runs runs/setup2_aspects.run runs/dense.run --depth 1000 \
+		--out runs/m3/p4_aspects_depth1000.run --name p4_aspects_depth1000
+	$(PYTHON) scripts/final_system.py --base runs/m3/p4_aspects_depth1000.run --queries $(QUERIES) --xenc-model $(XENC) \
+		--out runs/final.run
+	# ablation of the final system: without the cross-encoder, and with RRF depth 100
+	$(PYTHON) scripts/final_system.py --base runs/m3/p4_aspects_depth1000.run --queries $(QUERIES) \
+		--out runs/m3/final_no_xenc.run --name final_no_xenc
+	$(PYTHON) scripts/final_system.py --base runs/p4_aspects.run --queries $(QUERIES) --xenc-model $(XENC) \
+		--out runs/m3/final_depth100.run --name final_depth100
 	for k in 10 100; do \
 		$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --k $$k --out runs/m3/hybrid_k$$k.run --name hybrid_k$$k || exit 1; \
 	done
@@ -218,12 +229,12 @@ pool:
 ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run \
-		$(wildcard $(RUNS)/final_xenc.run $(RUNS)/final_rerank.run) --topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL) \
+		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL) \
 		--keep $(wildcard $(POOL))
 else
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
 		--keep $(wildcard $(POOL)) --exclude evaluation/pool.csv \
-		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/final_xenc.run runs/final_rerank.run runs/final_maxp.run runs/p1-*.run runs/p2/*.run) \
+		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/final_maxp.run runs/m3/final_*.run runs/p1-*.run runs/p2/*.run) \
 		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
@@ -264,6 +275,9 @@ else
 		runs/m3/setup2_rerank.run runs/m3/setup2_minmax.run --baseline setup2 --latex --out evaluation/m3_fusion
 	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/hybrid.run runs/m3/hybrid_k10.run runs/m3/hybrid_k100.run \
 		runs/m3/hybrid_depth1000.run --baseline hybrid --out evaluation/m3_rrf
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/p4_aspects.run runs/m3/p4_aspects_depth1000.run \
+		runs/m3/final_no_xenc.run runs/m3/final_depth100.run runs/final_maxp.run runs/final.run --baseline final \
+		--latex --out evaluation/m3_final
 endif
 
 app: solr-up

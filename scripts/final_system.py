@@ -1,22 +1,18 @@
-"""Run of the final system: setup 2 with the aspect signals, optionally re-ranked by a cross-encoder
-(--xenc-model), re-ranked by the elevator rules of P1 on queries that ask for an elevator, then fused
-with the dense run by RRF.
+"""Re-ranking of the final system, applied to a fused run (--base).
 
-With --xenc-model, the top --xenc-depth (100) of the aspect run are reordered by the cross-encoder, as
-the "xenc" variant of P1 does with setup 2 (its input is the description, the amenities and the reviews
-of the listing that best match the query). The rules come after it, because the cross-encoder does not
-read negation reliably and the rules correct exactly that.
+The final system fuses setup 2 with the aspect signals (runs/setup2_aspects.run, the lexical part of P4) and the
+dense run by RRF (scripts/hybrid.py, k=60, depth 1000). This script then reorders the top --xenc-depth (100) of
+the fused run with a cross-encoder (--xenc-model; the final system uses ms-marco-TinyBERT-L2-v2), whose input is
+the amenities, the description and the reviews of each listing that best match the query, and finally, on a
+query that asks for an elevator, re-ranks the whole run with the rules of P1: the reciprocal rank plus 0.20 times
+the indexed polarity of the description and the reviews. The rules come after the cross-encoder, because the
+cross-encoder does not read negation reliably and the rules correct exactly that. Other queries keep the order of
+the cross-encoder. Without --xenc-model only the rules are applied (ablation).
 
-The aspect run is the lexical part of P4 (runs/setup2_aspects.run). On a query that asks for
-an elevator, its ranking is re-ranked as the "rules" variant of P1 does with setup 2: the
-reciprocal rank plus 0.20 times the indexed polarity of the description and the reviews.
-Other queries keep the aspect ranking. The result replaces setup 2 in RRF with the dense run
-(scripts/hybrid.py, k=60, depth 100), as in the hybrid system.
-
-    python scripts/final_system.py --base runs/setup2_aspects.run --queries scripts/queries \
-        --out runs/final_lexical.run
-    python scripts/hybrid.py --runs runs/final_lexical.run runs/dense.run --out runs/final.run --name final
-    python scripts/final_system.py --xenc-model cross-encoder/ms-marco-TinyBERT-L2-v2 --out runs/final_xenc_lexical.run
+    python scripts/hybrid.py --runs runs/setup2_aspects.run runs/dense.run --depth 1000 \
+        --out runs/m3/p4_aspects_depth1000.run --name p4_aspects_depth1000
+    python scripts/final_system.py --base runs/m3/p4_aspects_depth1000.run \
+        --xenc-model cross-encoder/ms-marco-TinyBERT-L2-v2 --out runs/final.run --name final
 
 --xenc-mode maxp scores passages instead of one text per listing (MaxP, Dai and Callan, SIGIR 2019): one passage
 with the amenities and the description (the same budgets as the concatenated text) and one per review (the
@@ -118,9 +114,10 @@ def rerank(solr, core, setup, query, ids, model=None, xenc_depth=100, children=1
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--base", default="runs/setup2_aspects.run")
+    ap.add_argument("--base", default="runs/m3/p4_aspects_depth1000.run")
     ap.add_argument("--queries", default="scripts/queries", help="folder with the <qid>.setup2.json files")
-    ap.add_argument("--out", default="runs/final_lexical.run")
+    ap.add_argument("--out", default="runs/final.run")
+    ap.add_argument("--name", default="final", help="run id written in the last column")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")
     ap.add_argument("--core", default="airbnb_s2")
     ap.add_argument("--rules-weight", type=float, default=0.20)
@@ -143,7 +140,7 @@ def main():
         ids = rerank(solr, args.core, setup, query, base[qid], model, xenc_depth=args.xenc_depth,
                      children=args.children, rules_weight=args.rules_weight,
                      description_weight=args.description_weight, xenc_mode=args.xenc_mode, log=lambda m: print(f"{qid}: {m}"))
-        lines += [f"{qid} Q0 {docid} {rank} {len(ids) - rank + 1} final_lexical"
+        lines += [f"{qid} Q0 {docid} {rank} {len(ids) - rank + 1} {args.name}"
                   for rank, docid in enumerate(ids, 1)]
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {args.out}")

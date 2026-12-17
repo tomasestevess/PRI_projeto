@@ -14,8 +14,8 @@ What is timed, from the request to the parsed answer, as for the runs:
   p1_rules, p1_xenc_tinybert              P1 on setup 2 (scripts/p1/p1_experiment.py): the request for the top
                                           1000 with the elevator fields, then the rules re-ranking, or the
                                           request for the reviews of the top 100 and the TinyBERT cross-encoder
-  final, hybrid_xenc_tinybert             the same, on setup2_aspects for final, fused with dense by RRF
-  final_rerank                            setup2_aspects and dense (top 1000 each) fused by RRF with depth 1000,
+  hybrid_xenc_tinybert                    p1_xenc_tinybert fused with dense by RRF
+  final                                   setup2_aspects and dense (top 1000 each) fused by RRF with depth 1000,
                                           then the request for the fields of the fused listings and the reviews
                                           of the top 100, the TinyBERT cross-encoder and, on elevator queries,
                                           the rules (scripts/final_system.py)
@@ -27,7 +27,7 @@ Writes evaluation/latency_m3.csv: one row per system and need (median, min, max 
 plus "all" = the median over every repetition of every need.
 
 Usage: python scripts/latency.py [--repeat 10] [--queries "scripts/queries/in*.{setup}.json"] [--systems ...]
-       python scripts/latency.py --systems setup2 hybrid p1_rules final p1_xenc_tinybert hybrid_xenc_tinybert \
+       python scripts/latency.py --systems setup2 hybrid p1_rules p1_xenc_tinybert hybrid_xenc_tinybert final \
            --out evaluation/latency_p1.csv
 """
 import argparse
@@ -50,7 +50,7 @@ from scripts.p1.p1_experiment import attach_children, load_cross_encoder, rank_d
 from scripts.solr.solr_query import run, vector_params  # noqa: E402
 K, DEPTH = 60, 100  # as scripts/hybrid.py
 LIMIT = 1000
-BASE = ["setup1", "setup2", "dense", "setup2_aspects", "hybrid", "p4_aspects", "encode"]
+BASE = ["setup1", "setup2", "dense", "setup2_aspects", "hybrid", "p4_aspects", "final", "encode"]
 TINYBERT = "cross-encoder/ms-marco-TinyBERT-L2-v2"
 XENC_DEPTH, CHILDREN = 100, 10  # as the defaults of p1_experiment.py
 
@@ -78,7 +78,7 @@ def main():
             config, _ = change(config, query)
         return [d["id"] for d in run(solr, config, {**query, "fields": "id,score", "limit": LIMIT})["docs"]]
 
-    model = load_cross_encoder(TINYBERT) if any("xenc" in s or s == "final_rerank" for s in args.systems) else None
+    model = load_cross_encoder(TINYBERT) if any("xenc" in s or s == "final" for s in args.systems) else None
 
     def p1(qid, variant, change=None):
         config, query = copy.deepcopy(configs["setup2"]), queries["setup2"][qid]
@@ -95,7 +95,7 @@ def main():
                                 cross_scores=scores)
         return [d["id"] for d in ranked]
 
-    def final_rerank(qid):
+    def final(qid):
         fused = [d for d, _ in rrf([search("setup2", qid, with_aspects), search("dense", qid)], K, LIMIT)][:LIMIT]
         return rerank(solr, configs["setup2"]["core"], configs["setup2"], queries["setup2"][qid], fused, model,
                       xenc_depth=XENC_DEPTH, children=CHILDREN)
@@ -109,10 +109,9 @@ def main():
         "p4_aspects": lambda q: rrf([search("setup2", q, with_aspects), search("dense", q)], K, DEPTH),
         "encode": lambda q: vector_params(configs["dense"], {"q": f"${spec['param']}"}, queries["dense"][q]["query"]),
         "p1_rules": lambda q: p1(q, "rules"),
-        "final": lambda q: rrf([p1(q, "rules", with_aspects), search("dense", q)], K, DEPTH),
         "p1_xenc_tinybert": lambda q: p1(q, "xenc"),
         "hybrid_xenc_tinybert": lambda q: rrf([p1(q, "xenc"), search("dense", q)], K, DEPTH),
-        "final_rerank": final_rerank,
+        "final": final,
     }
     unknown = set(args.systems) - set(systems)
     if unknown:
