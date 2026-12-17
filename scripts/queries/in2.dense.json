@@ -1,5 +1,5 @@
 {
-  "description": "IN2: Family apartment in Lisbon for at least 4 guests, with a beach within 500 m. (setup 3: same text and filters as setup 2, knn on the listing vectors.)",
+  "description": "IN2: Family apartment in Lisbon for at least 4 guests, with a beach within 500 m. (dense: same text and filters as setup 2, knn on the listing vectors.)",
   "query": "family apartment close to the beach in Lisbon",
   "filter": [
     "doc_type:listing",

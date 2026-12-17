@@ -42,11 +42,11 @@ For a quick test: `make index ARGS="--limit 500"`. `make index ARGS="--schema-on
 
 ### P2: synonyms and Wikipedia in English
 
-Setup 3 (`configs/setup3.json`, core `airbnb_s3`) is setup 2 plus English synonyms applied to the query ("lift" also finds "elevator") and the Wikipedia articles translated from Portuguese to English, indexed in `wikipedia_text_en` next to the Portuguese `wikipedia_text`. Method and results: [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md).
+`p2_synonyms` (`configs/p2_synonyms.json`, core `airbnb_p2`) is setup 2 plus English synonyms applied to the query ("lift" also finds "elevator") and the Wikipedia articles translated from Portuguese to English, indexed in `wikipedia_text_en` next to the Portuguese `wikipedia_text`. Method and results: [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md).
 
 ```
 make translate-wikipedia   # data/processed/wikipedia_en.jsonl, same models as the reviews (~15 min, resumes)
-make index-p2              # reindexes only airbnb_s3 (needs reviews_en.jsonl, like setup 2)
+make index-p2              # reindexes only airbnb_p2 (needs reviews_en.jsonl, like setup 2)
 make p2                    # MAP and P@50 per need: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv)
 make pool                  # the new top-50 listings not judged yet go to the M3 pool (evaluation/pool_m3.csv)
 make judge RATER=A         # each rater with their own letter
@@ -80,9 +80,11 @@ make evaluate
 - `runs/setup1.run`, `runs/setup2.run` and `runs/dense.run`, from the queries `scripts/queries/inN.<setup>.json`;
 - the ablation of the eDisMax `tie` from 0 to 1 on setups 1 and 2, with rankings and latency (`runs/tie/`, `evaluation/tie_ablation.csv`; with P@10, P@50 and MAP once `evaluation/qrels.txt` exists). Results and the choice of `tie` are in [docs/tie-ablation.md](docs/tie-ablation.md);
 - the M3 variants computed in Solr (`scripts/m3_runs.py`): setup 2 with the aspect signals (`runs/setup2_aspects.run`, the lexical part of P4) and, in `runs/m3/`, its ablations (other forms of the signal, the aspect words alone, the Airbnb rating, weight 1.5 on the reviews), dense with MiniLM, re-ranking of the setup 2 top 100 by cosine and min-max fusion. It also checks that setup 2 and dense give the same results after the reindex and writes the latency of every variant to `evaluation/latency.csv`;
-- the hybrids by RRF (`scripts/hybrid.py`, k = 60, depth 100): `runs/hybrid.run` (setup 2 + dense) and `runs/p4_aspects.run` (setup 2 with the aspect signals + dense), and the ablation of k and of the depth in `runs/m3/`.
+- the hybrids by RRF (`scripts/hybrid.py`, k = 60, depth 100): `runs/hybrid.run` (setup 2 + dense) and `runs/p4_aspects.run` (setup 2 with the aspect signals + dense), and the ablation of k and of the depth in `runs/m3/`;
+- the final system, `runs/final.run`: setup 2 with the aspect signals and dense fused by RRF with depth 1000 (`runs/m3/p4_aspects_depth1000.run`), then re-ranked by `scripts/final_system.py`: the cross-encoder `cross-encoder/ms-marco-TinyBERT-L2-v2` (`XENC` in the `Makefile`) reorders the top 100 and, on a query that asks for an elevator, the P1 rules re-rank the whole list. Its ablations are in `runs/m3/` (`final_no_xenc`, `final_depth100`) and `runs/final_maxp.run` (one cross-encoder score per review, the best one kept). The cross-encoder needs `pip install -r scripts/requirements-p1.txt`;
+- the median latency of every system over 10 repetitions (`scripts/latency.py`, `evaluation/latency_m3.csv`).
 
-With `SET=test` it writes only the systems compared on the test queries: setup 2, dense, hybrid and p4_aspects (`runs/test/`).
+With `SET=test` it writes only the systems compared on the test queries: setup 2, dense, hybrid, p4_aspects and final (`runs/test/`).
 
 **make pool**: builds the pool to judge from the runs of `make runs` (`scripts/evaluation/make_pool.py`). With `SET=in`, `evaluation/pool_m3.csv`: the top 50 of every M3 system and variant that is not in the M2 pool yet. With `SET=test`, `evaluation/test/pool.csv`: the top 10 of each system. Each row shows the evidence a rater needs: the sentences of the description and the amenities with words of the query; the listing's number of reviews and its 3 reviews and 3 POIs with words of the query, best match first (Solr `[subquery]` on setup 2, with stop words and words such as "apartment" removed, any word enough, and only reviews that really contain one, so the evidence is not hidden by the setup's stricter minimum match); and, for IN1 and IN2, the POIs that meet the need's POI condition of the setup 2 query, nearest first; one relevance column per rater, `final` and `notes`. Which run added each listing is only in `<pool>_sources.csv`, so the raters stay blind.
 
@@ -96,14 +98,15 @@ The M2 pool, `evaluation/pool.csv`, is judged and closed, and `make pool` never 
 
 **make evaluate**: evaluates the runs against the qrels with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation. With `SET=in`:
 
-- `evaluation/metrics.csv` and `evaluation/figures/` are the metrics of M2 (setups 1 and 2: P@50, AP, MAP, the 11-point interpolated precision-recall curve and its area, AUC). They are frozen with their qrels, `evaluation/qrels_m2.txt` (the M2 pool only), and are not rewritten: `python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt` gives them again. `evaluation/m3/qrels_change.csv` has setups 1 and 2 on both qrels: with the P2 and M3 pools there are 415 relevant listings instead of 291, so the MAP of the same runs goes down (setup 2: 0.428 to 0.356) while P@k barely moves;
-- the same metrics for M3, every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_p4_alt/` (the aspect words, the rating, weight 1.5 on the reviews), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid).
+- `evaluation/metrics.csv` and `evaluation/figures/` are the metrics of M2 (setups 1 and 2: P@50, AP, MAP, the 11-point interpolated precision-recall curve and its area, AUC). They are frozen with their qrels, `evaluation/qrels_m2.txt` (the M2 pool only), and are not rewritten: `python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt` gives them again. `evaluation/m3/qrels_change.csv` has setups 1 and 2 on both qrels: with the P2 and M3 pools there are 483 relevant listings instead of 291, so the MAP of the same runs goes down (setup 2: 0.428 to 0.412, setup 1: 0.352 to 0.296) while P@k barely moves;
+- the same metrics for M3, every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects, final) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs with depth 100 have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_p4_alt/` (the aspect words, the rating, weight 1.5 on the reviews), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid) and `evaluation/m3_final/` (the final system without the cross-encoder, with depth 100 and with one score per review, against final). The P1 variants are evaluated by `make p1-evaluate` (`evaluation/p1/`, `evaluation/m3_p1/`), and the P2 variants by `make p2` (`evaluation/p2/ablation.csv`) and against setup 2 and hybrid in `evaluation/m3_p2/` and `evaluation/m3_p2_hybrid/` (see [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md)).
 
 With `SET=test`: P@10 of every system and its wins, ties and losses per query against setup 2 (`evaluation/test/`). `scripts/evaluation/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
 
 ## Search interface
-A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid and P4 aspetos (`p4_aspects`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
+A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid, P4 aspetos (`p4_aspects`) and the final system (`final`, the same re-ranking as `runs/final.run`, through `rerank()` of `scripts/final_system.py`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
 
+- The final system loads the cross-encoder when the server starts, and is left out of the page if `sentence-transformers` is not installed. A new search with it takes 2 to 6 s, most of it reading the 1000 fused listings and the reviews of the first 100 from Solr; its ranking is kept, so the map and an open listing of the same search do not run the cross-encoder again.
 - The first 20 results have a card and a pin with the price; the others, up to 1000, are small dots on the map. The server sends them in a second request, as they take longer.
 - Each card shows the review and the POI that best match the query, through the same child queries that count for the score. Setup 1 has neither, so it shows the description.
 - An open card lists the other reviews that match the query, best first, 20 more at a time with "Mostrar mais". Each review shows its score in the review query of the system (Inside Airbnb has no rating per review, only per listing).
@@ -145,12 +148,13 @@ scripts/
   embedding_quality.py          angle between the query and the relevant and non-relevant listings
   get_embeddings.py             vectors of the listings, e5 and MiniLM (make index)
   hybrid.py                     hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make runs)
+  final_system.py               re-ranking of the final system: cross-encoder and P1 rules (make runs)
   knn_recall.py                 HNSW search against the exact one, on the development queries
   latency.py                    median latency of the systems over 10 repetitions (make runs)
   m3_runs.py                    runs of the M3 variants computed in Solr and their latency (make runs)
   qrels_change.py               M2 setups on the M2 qrels and on the current ones (make evaluate)
   query_aspects.py              aspects that a query asks for (P4)
-  synonyms_wiki_ablation.py     P2: synonyms and Wikipedia pt/en on setup 3 (make p2)
+  synonyms_wiki_ablation.py     P2: synonyms and Wikipedia pt/en on p2_synonyms (make p2)
   translate_wikipedia.py        translates the Wikipedia articles to English (make translate-wikipedia)
   requirements.txt              Python dependencies for the main pipeline
   requirements-p1.txt           optional sentence-transformers dependency for cross-encoder variants
@@ -160,7 +164,7 @@ configs/                        one file per Solr setup (schema, analyzers, qf/p
 docs/query-format.md            query JSON format, common filters and block-join templates
 docs/p1-negation.md             P1 indexing, reranking and evaluation workflow
 docs/p1-evaluation.md           P1 evaluation methodology and results
-docs/p2-synonyms-wiki.md        P2 setup 3 synonyms and English Wikipedia: method and results
+docs/p2-synonyms-wiki.md        P2 (p2_synonyms) synonyms and English Wikipedia: method and results
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
 docs/test-relevance-criteria.md relevance criteria of the test queries of M3
@@ -218,7 +222,7 @@ Generated by `make process` in data/processed/:
 
 ## Solr setups
 
-The documents are indexed in three comparable setups, each defined by one versioned file (schema, analyzers, `qf`/`pf`). `docker-compose.yml` creates one core for each. The other systems of M3 have no core of their own: `hybrid` fuses the runs of setup 2 and dense by RRF, and the proposals are built on them (`p4_aspects`: the hybrid with the aspect signals of setup 2). Their variants for the ablation study are runs (`scripts/m3_runs.py`, `runs/m3/`), not setups.
+The documents are indexed in three comparable setups, each defined by one versioned file (schema, analyzers, `qf`/`pf`). `docker-compose.yml` creates one core for each, and one for `p2_synonyms` (`configs/p2_synonyms.json`, core `airbnb_p2`: setup 2 with the synonyms and the English Wikipedia of P2, indexed apart by `make index-p2`). The other systems of M3 have no core of their own: `hybrid` fuses the runs of setup 2 and dense by RRF, and the proposals are built on them (`p4_aspects`: the hybrid with the aspect signals of setup 2; `final`: `p4_aspects` with depth 1000, re-ranked by the cross-encoder and the P1 rules). Their variants for the ablation study are runs (`scripts/m3_runs.py`, `runs/m3/`), not setups.
 
 | | `configs/setup1.json` | `configs/setup2.json` | `configs/dense.json` |
 |---|---|---|---|

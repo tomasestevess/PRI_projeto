@@ -6,6 +6,11 @@ in the runs:
   hybrid          RRF of setup 2 and dense (rrf of scripts/hybrid.py, the same k = 60 and depth 100)
   p4_aspects      P4: RRF of setup2_aspects (setup 2 with the aspect boost, aspects_variant of scripts/m3_runs.py)
                   and dense
+  final           the final system (rerank of scripts/final_system.py): RRF of setup2_aspects and dense with depth
+                  1000, the TinyBERT cross-encoder on the top 100 and, on a query that asks for an elevator, the
+                  P1 rules over the whole list. Its ranking is kept for the last searches, so the map and the cards
+                  of the same search do not run the cross-encoder twice. Needs sentence-transformers; without it
+                  the system is left out of the page.
 The fused systems read the fields and the evidence of each listing from setup 2. setup2_aspects is only a part of
 p4_aspects (an ablation run in the report), so it is not in the list of the page.
 The browser does not talk to Solr directly (CORS).
@@ -35,6 +40,7 @@ from nltk.stem import PorterStemmer
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+from final_system import rerank  # noqa: E402
 from hybrid import rrf  # noqa: E402
 from m3_runs import aspects_variant  # noqa: E402
 from query_aspects import detect, load_aspects  # noqa: E402
@@ -51,6 +57,10 @@ SYSTEMS = {name: json.loads((ROOT / "configs" / f"{name}.json").read_text(encodi
 RRF_K, RRF_DEPTH = 60, 100  # as scripts/hybrid.py (fixed before any run)
 EVIDENCE = "setup2"         # the fused systems read the fields, reviews and POIs of each listing from here
 SIMILAR = 5                 # similar listings shown for an open listing
+XENC = "cross-encoder/ms-marco-TinyBERT-L2-v2"  # the cross-encoder of the final system (XENC of the Makefile)
+FINAL_DEPTH, XENC_DEPTH, CHILDREN = 1000, 100, 10  # as runs/final.run (Makefile, scripts/final_system.py)
+MODEL = None                # the cross-encoder, loaded at start
+RANKINGS = {}               # the last rankings of the final system, by search
 
 
 def derived(base, name, description, **extra):
@@ -68,9 +78,15 @@ SYSTEMS["hybrid"] = derived(
 SYSTEMS["p4_aspects"] = derived(
     "setup2", "p4_aspects", "P4: o híbrido com os sinais por aspeto, RRF do setup 2 + aspetos e do dense.",
     fusion=["setup2_aspects", "dense"])
+SYSTEMS["final"] = derived(
+    "setup2", "final", "Sistema final: setup 2 + aspetos e dense juntos por RRF (top 1000 de cada); um cross-encoder "
+    "(TinyBERT) relê os primeiros 100 e, se a pesquisa pede elevador, as regras do P1 reordenam a lista pelo que a "
+    "descrição e as reviews dizem do elevador.",
+    fusion=["setup2_aspects", "dense"], depth=FINAL_DEPTH, rerank=True)
 HIDDEN = {"setup2_aspects"}  # a part of p4_aspects, not a setup of its own
 LABELS = {"setup1": "setup 1 (M2)", "setup2": "setup 2 (M2)", "dense": "dense (semântico)",
-          "hybrid": "hybrid (lexical + semântico)", "p4_aspects": "P4 aspetos (hybrid + aspetos)"}
+          "hybrid": "hybrid (lexical + semântico)", "p4_aspects": "P4 aspetos (hybrid + aspetos)",
+          "final": "final (hybrid + aspetos + cross-encoder + regras)"}
 ASPECTS = load_aspects()
 ASPECT_BOOST = aspects_variant("")
 ASPECT_NAMES = {"quiet": "sossego", "family": "família", "checkin": "check-in", "view": "vista",
@@ -170,12 +186,31 @@ def has_signals(system):
     return SYSTEMS[system]["core"] == SYSTEMS[EVIDENCE]["core"]
 
 
-def fused_search(config, text, filters, near_q, fields, limit, children, params):
-    """RRF of the top RRF_DEPTH of each part, as scripts/hybrid.py; the page of results is then read from EVIDENCE
-    (by id, in the fused order, with the fused score), which has the reviews and POIs of every listing."""
-    lists = [[d["id"] for d in search(part, text, filters, near_q, "id", RRF_DEPTH, params=params)["docs"]]
+def ranking(config, text, filters, near_q, params):
+    """The fused ranking of a system, as [(id, score)]: RRF of the top `depth` of each part, as scripts/hybrid.py,
+    and, for the final system, the re-ranking of scripts/final_system.py (the score is then 1 / rank)."""
+    depth = config.get("depth", RRF_DEPTH)
+    key = (config["setup"], text, tuple(filters), near_q, json.dumps(params, sort_keys=True))
+    if key in RANKINGS:
+        return RANKINGS[key]
+    lists = [[d["id"] for d in search(part, text, filters, near_q, "id", depth, params=params)["docs"]]
              for part in config["fusion"]]
-    fused = rrf(lists, RRF_K, RRF_DEPTH)
+    fused = rrf(lists, RRF_K, depth)
+    if config.get("rerank") and fused:
+        query = {"query": text, "filter": filters, "params": params or {}}
+        ids = rerank(SOLR, SYSTEMS[EVIDENCE]["core"], SYSTEMS[EVIDENCE], query, [d for d, _ in fused], MODEL,
+                     xenc_depth=XENC_DEPTH, children=CHILDREN)
+        fused = [(docid, 1 / rank) for rank, docid in enumerate(ids, 1)]
+        if len(RANKINGS) >= 16:  # only the last searches
+            RANKINGS.pop(next(iter(RANKINGS)))
+        RANKINGS[key] = fused
+    return fused
+
+
+def fused_search(config, text, filters, near_q, fields, limit, children, params):
+    """The ranking of a fused system; the page of results is then read from EVIDENCE (by id, in the fused order,
+    with the fused score), which has the reviews and POIs of every listing."""
+    fused = ranking(config, text, filters, near_q, params)
     page = fused[:limit]
     if not page:
         return {"numFound": 0, "docs": []}
@@ -449,6 +484,12 @@ if __name__ == "__main__":
     SOLR = args.solr.rstrip("/")
     POIS = load_pois()
     content_words("warm up")  # loads scikit-learn now and not in the first search
+    try:
+        from scripts.p1.p1_experiment import load_cross_encoder
+        MODEL = load_cross_encoder(XENC)
+    except SystemExit as error:  # sentence-transformers is not installed
+        print(f"{error}\nThe final system is left out of the page.", flush=True)
+        del SYSTEMS["final"]
     for config in SYSTEMS.values():  # and the embedding models that the systems use (about 10 s)
         vector_params(config, config["query"]["params"], "warm up")
     print(f"Search interface at http://127.0.0.1:{args.port}", flush=True)

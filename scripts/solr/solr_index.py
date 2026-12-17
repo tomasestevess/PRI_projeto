@@ -218,7 +218,7 @@ def nest(doc, config, translations, wiki_en=None):
 
     Only English reviews are kept: those in English, and the translations of the languages in
     `review_translated`, all in comments_en. A review in one of those languages without a translation yet is
-    skipped, and so is a review in any other language. With `wiki_en` (url -> English text, setup 3), each POI
+    skipped, and so is a review in any other language. With `wiki_en` (url -> English text, p2_synonyms), each POI
     with a Wikipedia article also gets its translation in wikipedia_text_en."""
     schema, dates = config["schema"], config["schema"]["date"]
     reviews, pois = doc.pop("reviews", []), doc.pop("pois", [])

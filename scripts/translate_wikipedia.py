@@ -3,7 +3,7 @@
 
 98% of the articles are in Portuguese and the queries are in English, so the words of a query rarely match an
 article. The English Wikipedia is not used instead because more than half of the articles have no English version.
-The translations are indexed in `wikipedia_text_en` (setup 3), next to the Portuguese `wikipedia_text`.
+The translations are indexed in `wikipedia_text_en` (p2_synonyms), next to the Portuguese `wikipedia_text`.
 
 Each paragraph is translated sentence by sentence; the section titles ("== História ==") lose their "=" first.
 Articles already in English are copied as they are. Writes data/processed/wikipedia_en.jsonl, one

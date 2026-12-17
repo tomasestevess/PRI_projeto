@@ -1,6 +1,6 @@
 {
-  "setup": "setup3",
-  "core": "airbnb_s3",
+  "setup": "p2_synonyms",
+  "core": "airbnb_p2",
   "description": "Setup 2 plus query-time English synonyms and the Wikipedia articles translated to English (wikipedia_text_en, next to the Portuguese wikipedia_text).",
   "nested": {
     "reviews": true,
