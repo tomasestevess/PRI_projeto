@@ -1,4 +1,4 @@
-"""Evaluates the runs of both setups against the qrels.
+"""Evaluates runs (the M2 setups, the M3 systems or the test queries) against the qrels.
 
 Metrics (binary relevance; listings missing from the qrels count as not relevant). All of them except AUC and
 judged@k are computed by trec_eval, through pytrec_eval (pip install pytrec_eval-terrier), which ranks each need by the
@@ -14,14 +14,26 @@ score column of the run. The definitions are:
   judged@k   share of the first k listings that have a judgement. Below 1 means that P@k and nDCG@k are lower
              bounds, because unjudged listings were counted as not relevant.
 
-Every trec_eval value is also compared with a small independent implementation (own_metrics); a warning is printed
-if they differ by more than 1e-3 (trec_eval breaks score ties by docid, the run file by rank). Also checks the inputs (duplicates in a run, needs without a run, relevant listings that are not in any run) and
-writes the comparison between setups (difference per need and wins/losses).
+The ranking evaluated is the rank column of the run, not its score: trec_eval gets -rank as the score, so a tie
+of scores (frequent in the RRF runs) is broken as the run file breaks it, and not by docid. Every trec_eval value is
+also compared with a small independent implementation (own_metrics); a warning is printed if they differ by more
+than 1e-3. Also checks the inputs (duplicates in a run, needs without a run, two runs with the same name).
+
+--cut N evaluates only the first N listings of every run, so runs of different lengths are compared on the same
+depth (the RRF runs have at most 200 listings per need, setup 2 has 1000, and AP counts the relevant listings found
+deep in the list). Report which depth was used.
+
+The comparison is every run against the baseline (--baseline, default the first run): the difference per need in
+P@k, nDCG@k and AP, and how many needs each system wins, ties or loses on AP. A difference of at most --tie (0.01,
+the rule used to keep a component) is a tie. With 4 needs this is descriptive, not a significance test.
 
 Usage: python scripts/evaluation/evaluate.py [--qrels evaluation/qrels.txt] [--runs runs/setup1.run runs/setup2.run]
-                                  [--ks 10 20 50] [--latex] [--out evaluation]
-Writes evaluation/metrics.csv (one row per setup and need, plus "all" = mean over the needs), evaluation/figures/
-(PR curves, PNG and PDF), evaluation/comparison.csv and, with --latex, evaluation/metrics.tex.
+                                  [--baseline setup2] [--cut 200] [--ks 10 20 50] [--latex] [--out evaluation]
+       M3:   --runs runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/setup2_aspects.run
+             --baseline setup2 --out evaluation/m3
+       test: --qrels evaluation/test/qrels.txt --runs runs/test/setup2.run ... --ks 10 --out evaluation/test
+Writes <out>/metrics.csv (one row per run and need, plus "all" = mean over the needs), <out>/figures/ (PR curves,
+PNG and PDF), <out>/comparison.csv and, with --latex, <out>/metrics.tex. Up to 8 runs per call (8 colours).
 """
 import argparse
 import csv
@@ -38,7 +50,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 QRELS = {}
 RECALL = [i / 10 for i in range(11)]
-COLORS = ["#C8553D", "#1B3A6B", "#2E8B57", "#8A6BBE"]
+# Categorical slots 1-8 of the reference palette, in fixed order: a run keeps its colour in every figure of a call.
+# The line styles and markers are a second encoding, so the lines can be told apart without colour (and in print)
+COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+STYLES = [("-", "o"), ("--", "s"), ("-.", "^"), (":", "D"), ("-", "v"), ("--", "P"), ("-.", "X"), (":", "*")]
 
 
 def read_qrels(path):
@@ -60,8 +75,9 @@ def read_qrels(path):
     return relevant, judged
 
 
-def read_run(path):
-    """Returns (qid -> docids in rank order without duplicates, qid -> {docid: score}, duplicate rows dropped)."""
+def read_run(path, cut=None):
+    """Returns (qid -> docids in rank order without duplicates, qid -> {docid: -rank} for trec_eval, duplicate rows
+    dropped); with cut, only the first `cut` listings of each need."""
     rows = []
     for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
         if line.strip():
@@ -75,9 +91,11 @@ def read_run(path):
         if docid in seen[qid]:
             dups += 1  # a duplicate would count one relevant listing twice and push AP and recall above 1
             continue
+        if cut and len(ranked[qid]) >= cut:
+            continue
         seen[qid].add(docid)
         ranked[qid].append(docid)
-        scores[qid][docid] = float(score)
+        scores[qid][docid] = -float(len(ranked[qid]))  # the rank decides the order, not the score
     return ranked, scores, dups
 
 
@@ -138,12 +156,18 @@ def evaluate(ids, scores, relevant, judged, qrels_q, ks, qid, label=""):
 
 
 def plot(curves, title, path):
-    fig, ax = plt.subplots(figsize=(4.5, 3.4))
-    for (setup, curve), color in zip(curves.items(), COLORS):
-        ax.step(RECALL, curve, where="post", marker="o", markersize=3, color=color, label=setup)
+    many = len(curves) > 4
+    fig, ax = plt.subplots(figsize=(4.5, 4.2 if many else 3.4))
+    for setup, curve in curves.items():
+        i = ORDER[setup]
+        ax.step(RECALL, curve, where="post", linestyle=STYLES[i][0], marker=STYLES[i][1], markersize=4,
+                linewidth=1.5, color=COLORS[i], label=setup)
     ax.set(xlabel="Recall", ylabel="Interpolated precision", title=title, xlim=(0, 1), ylim=(0, 1.05))
     ax.grid(alpha=0.3)
-    ax.legend()
+    if many:  # below the plot, so it never covers the curves
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=7, frameon=False)
+    else:
+        ax.legend()
     fig.tight_layout()
     for ext in ("png", "pdf"):
         fig.savefig(f"{path}.{ext}", dpi=200)
@@ -155,6 +179,8 @@ def mean_curve_of(curves, qids):
 
 
 def write_latex(rows, setups, qids, ks, path):
+    if len(setups) > 3:  # one row per run: AP of each need, MAP and P@k of the first cutoff
+        return write_latex_long(rows, setups, qids, ks, path)
     cols = [f"p@{ks[-1]}", f"ndcg@{ks[-1]}", "ap"]
     names = {f"p@{ks[-1]}": f"P@{ks[-1]}", f"ndcg@{ks[-1]}": f"nDCG@{ks[-1]}", "ap": "AP"}
     lines = [r"\begin{tabular}{l" + "rrr" * len(setups) + "}", r"\toprule",
@@ -176,6 +202,25 @@ def write_latex(rows, setups, qids, ks, path):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_latex_long(rows, setups, qids, ks, path):
+    get = {(r["setup"], r["qid"]): r for r in rows}
+    cols = [(q, "ap", q) for q in qids] + [("all", "ap", "MAP"), ("all", f"p@{ks[0]}", f"P@{ks[0]}")]
+    best = {c: max(get[(s, c[0])][c[1]] for s in setups) for c in cols}
+    lines = [r"\begin{tabular}{l" + "r" * len(cols) + "}", r"\toprule",
+             "Run & " + " & ".join(c[2] for c in cols) + r" \\", r"\midrule"]
+    for s in setups:
+        cells = []
+        for c in cols:
+            v = get[(s, c[0])][c[1]]
+            cells.append(rf"\textbf{{{v:.3f}}}" if v == best[c] else f"{v:.3f}")
+        lines.append(s.replace("_", r"\_") + " & " + " & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+ORDER = {}  # run name -> its slot of COLORS and STYLES (the order of --runs)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -184,7 +229,13 @@ def main():
     ap.add_argument("--ks", nargs="+", type=int, default=[10, 20, 50], help="cutoffs for P, R and nDCG")
     ap.add_argument("--out", default="evaluation", help="folder for metrics.csv, comparison.csv and figures/")
     ap.add_argument("--latex", action="store_true", help="also write metrics.tex (booktabs table for the report)")
+    ap.add_argument("--baseline", help="run the others are compared with (name of its file without .run; default: "
+                                       "the first run)")
+    ap.add_argument("--cut", type=int, help="evaluate only the first N listings of every run")
+    ap.add_argument("--tie", type=float, default=0.01, help="AP differences up to this are ties (default 0.01)")
     args = ap.parse_args()
+    if len(args.runs) > len(COLORS):
+        sys.exit(f"at most {len(COLORS)} runs per call (one colour each): split them, e.g. the ablation apart")
     ks = sorted(set(args.ks))
 
     relevant, judged = read_qrels(args.qrels)
@@ -197,9 +248,13 @@ def main():
     runs = {}
     for p in args.runs:
         if not Path(p).exists():
-            sys.exit(f"{p} not found (run `make run-queries` first)")
-        run, run_scores, dups = read_run(p)
-        runs[Path(p).stem] = (run, run_scores)
+            sys.exit(f"{p} not found (run `make runs` first)")
+        name = Path(p).stem
+        if name in runs:
+            sys.exit(f"two runs are named {name}: they would overwrite each other in the tables")
+        run, run_scores, dups = read_run(p, args.cut)
+        runs[name] = (run, run_scores)
+        ORDER[name] = len(ORDER)
         if dups:
             print(f"warning: {p}: {dups} duplicate rows dropped (kept the best-ranked)", file=sys.stderr)
         for q in qids:
@@ -261,31 +316,31 @@ def main():
             print(f"  {s}: " + "  ".join(f"{q}@{k}={get(s, q, f'judged@{k}'):.2f}" for q in qids for k in ks
                                           if get(s, q, f"judged@{k}") < 1))
 
+    base = args.baseline or setups[0]
+    if base not in runs:
+        sys.exit(f"baseline {base} is not one of the runs {setups}")
     if len(setups) >= 2:
-        base = setups[0]
         comp = []
-        for setup in setups[1:]:
+        print(f"\nagainst {base} (AP; a difference of at most {args.tie} is a tie). With so few needs this is "
+              "descriptive, not a significance test:")
+        for b in setups:
+            if b == base:
+                continue
+            diff = {q: get(b, q, "ap") - get(base, q, "ap") for q in qids}
+            wins, losses = sum(d > args.tie for d in diff.values()), sum(d < -args.tie for d in diff.values())
             for qid in qids + ["all"]:
-                row = {"run": setup, "baseline": base, "qid": qid}
-                for m in (f"p@{kk}", f"ndcg@{kk}", "ap"):
-                    value, reference = get(setup, qid, m), get(base, qid, m)
-                    row[m] = round(value, 4)
-                    row[f"base_{m}"] = round(reference, 4)
-                    row[f"delta_{m}"] = round(value - reference, 4)
-                comp.append(row)
+                comp.append({"run": b, "baseline": base, "qid": qid,
+                             **{f"{m}_diff": round(get(b, qid, m) - get(base, qid, m), 4)
+                                for m in (f"p@{kk}", f"ndcg@{kk}", "ap")},
+                             "outcome": "" if qid == "all" else
+                             "win" if diff[qid] > args.tie else "loss" if diff[qid] < -args.tie else "tie"})
+            print(f"  {b}: " + "  ".join(f"{q}={d:+.3f}" for q, d in diff.items()) +
+                  f"  -> {wins} wins, {len(qids) - wins - losses} ties, {losses} losses; "
+                  f"MAP {get(b, 'all', 'ap') - get(base, 'all', 'ap'):+.3f}")
         with open(out / "comparison.csv", "w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(comp[0]))
             w.writeheader()
             w.writerows(comp)
-        for setup in setups[1:]:
-            deltas = "  ".join(
-                f"{q}={get(setup, q, 'ap') - get(base, q, 'ap'):+.3f}" for q in qids
-            )
-            wins = sum(get(setup, q, "ap") > get(base, q, "ap") for q in qids)
-            losses = sum(get(setup, q, "ap") < get(base, q, "ap") for q in qids)
-            print(f"\n{setup} minus {base} (AP), per need: {deltas}")
-            print(f"{setup} better on AP in {wins}/{len(qids)} needs, worse in {losses}. "
-                  "With so few needs this is descriptive, not a significance test.")
 
     if args.latex:
         write_latex(rows, setups, qids, ks, out / "metrics.tex")

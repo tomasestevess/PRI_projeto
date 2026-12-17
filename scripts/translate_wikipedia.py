@@ -19,8 +19,10 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from translate_reviews import load_cpp_runtime, model_dir, translate  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.data.translate_reviews import load_cpp_runtime, model_dir, translate  # noqa: E402
 
 ARTICLES = Path("data/processed/wikipedia_clean.jsonl")
 OUT = Path("data/processed/wikipedia_en.jsonl")

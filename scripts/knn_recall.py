@@ -14,9 +14,9 @@ import sys
 import time
 from pathlib import Path
 
-from solr_query import run
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.solr.solr_query import run  # noqa: E402
 
 
 def main():

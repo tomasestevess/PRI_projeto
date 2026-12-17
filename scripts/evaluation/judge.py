@@ -44,7 +44,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from scripts.solr.solr_query import EVIDENCE, content_words, word_pattern  # noqa: E402
+from scripts.solr.solr_query import EVIDENCE, content_words, query_path, with_synonyms, word_pattern  # noqa: E402
 FIELDS = ["qid", "docid", "rel", "note", "time"]
 
 
@@ -69,9 +69,10 @@ def highlight(text, words):
 
 
 def criteria(path):
-    """qid -> the text of its section in docs/relevance-criteria.md."""
+    """qid -> the text of its section in docs/relevance-criteria.md (## IN1: ...) or docs/test-relevance-criteria.md
+    (## T01: ...)."""
     text = Path(path).read_text(encoding="utf-8")
-    parts = re.split(r"^## (IN\d+):", text, flags=re.M)
+    parts = re.split(r"^## ([A-Z]+\d+):", text, flags=re.M)
     return {parts[i]: parts[i + 1].strip().replace("**", "") for i in range(1, len(parts) - 1, 2)}
 
 
@@ -186,9 +187,9 @@ def main():
     judgements = load(out)
     config = json.loads(Path(args.setup).read_text(encoding="utf-8"))
     solr = Solr(args.solr, config)
-    query_text = {q: json.loads((Path(args.queries) / f"{q.lower()}.{config['setup']}.json")
-                                .read_text(encoding="utf-8"))["query"] for q in qids}
-    query_words = {q: content_words(text).split() for q, text in query_text.items()}
+    query_text = {q: json.loads(query_path(args.queries, q, config["setup"]).read_text(encoding="utf-8"))["query"]
+                  for q in qids}
+    query_words = {q: with_synonyms(content_words(text).split(), config["synonyms"]) for q, text in query_text.items()}
 
     if args.recheck:
         order = [r for r in order if judgements.get((r["qid"], r["docid"]), {}).get("rel") == "0"]

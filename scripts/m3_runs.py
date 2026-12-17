@@ -49,10 +49,10 @@ import sys
 import time
 from pathlib import Path
 
-from query_aspects import detect, fold, load_aspects
-from solr_query import run, vector_params
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.query_aspects import detect, fold, load_aspects  # noqa: E402
+from scripts.solr.solr_query import run, vector_params  # noqa: E402
 DEPTH = 100  # candidates per part in the fused variants, as the RRF depth (fixed before any run)
 ALPHA = 0.5  # weight of the lexical part in the min-max fusion (fixed before any run)
 # Airbnb ratings (1 to 5) of the aspects that have one, for the ablation against the signal

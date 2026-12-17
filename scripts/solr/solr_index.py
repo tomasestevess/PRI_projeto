@@ -1,7 +1,15 @@
-"""Defines the explicit Solr schema of a setup (configs/setupN.json) and indexes data/processed/documents.jsonl.
+"""Defines the explicit Solr schema of a setup (configs/<setup>.json) and indexes data/processed/documents.jsonl.
 
 Setup 1 indexes the listings alone; setup 2 sends each listing as a parent document with its reviews and pois
-as nested child documents (see configs/ and docs/report_solr_schema.md).
+as nested child documents (see configs/ and docs/report_solr_schema.md). The dense setup has the listings with their pois
+(for the "near" filters) and dense vectors per listing.
+
+Two optional blocks of a setup add fields to each listing:
+  "embeddings"  one dense vector field per entry, from the file of scripts/get_embeddings.py (dense; setup 2 also
+                has the e5 vector, for the native hybrid variants of M3)
+  "signals"     every column of a CSV (keyed by listing id) whose name starts with the given prefix, as pfloat
+                fields; setup 2 has the aspect signals of P4 (data/processed/aspects.csv, scripts/aspect_signals.py),
+                for the boost of the lexical part. Neither block changes the ranking of the setup's own query.
 
 The schema that is applied is also written to configs/schema_<setup>.json, in the Schema API format
 (add-field-type, add-field), so the repository always has the exact schema of each core.
@@ -10,6 +18,7 @@ Usage: python scripts/solr/solr_index.py --setup configs/setup2.json [--solr htt
                                          [--batch 200] [--limit N] [--reset] [--schema-only]
 """
 import argparse
+import csv
 import json
 import sys
 import time
@@ -26,6 +35,7 @@ import data_processing as dp  # noqa: E402
 from scripts.data.translate_reviews import load_translations  # noqa: E402
 from scripts.p1.elevator_scoring import score_listing  # noqa: E402
 from scripts.solr.solr_analysis import define_analysis, field_types  # noqa: E402
+from scripts import translate_wikipedia  # noqa: E402
 
 DOCS = "data/processed/documents.jsonl"
 
@@ -46,14 +56,22 @@ DROP = ["price_quote_raw", "price_quote_total_price", "price_quote_price_per_nig
 
 def call(url, payload):
     req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
-    try:
-        return urllib.request.urlopen(req, timeout=600).read()
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"{e}\n{e.read().decode()[:2000]}")
+    for attempt in range(5):
+        try:
+            return urllib.request.urlopen(req, timeout=600).read()
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"{e}\n{e.read().decode()[:2000]}")
+        except (ConnectionError, urllib.error.URLError):
+            # A dropped connection (Docker network, Solr busy): the same batch is sent again, and documents with the
+            # same id replace the ones already sent, so nothing is duplicated
+            if attempt == 4:
+                raise
+            time.sleep(30)
 
 
-def schema_fields(schema):
-    """The (name, type, extra attributes) of every field of a setup, from its "schema" block."""
+def schema_fields(schema, vector_fields=(), signal_fields=()):
+    """The (name, type, extra attributes) of every field of a setup, from its "schema" block, plus its vector
+    and signal fields."""
     display = set(schema["display_only"])
     not_stored = set(schema["not_stored"])
 
@@ -70,7 +88,46 @@ def schema_fields(schema):
     fields += [field(n, "pfloat") for n in schema["float"]]
     fields += [field(n, "pdate") for n in schema["date"]]
     fields.append(field(schema["location"], "location"))
+    fields += [field(name, schema["vector"]["type"], indexed=True) for name in vector_fields]
+    fields += [field(name, "pfloat") for name in signal_fields]
     return fields
+
+
+def vector_type(spec):
+    """The dense vector field type of a setup, as in tutorial 7: HNSW graph, cosine similarity."""
+    return {"name": spec["type"], "class": "solr.DenseVectorField", "vectorDimension": spec["dimension"],
+            "similarityFunction": spec["similarity"], "knnAlgorithm": "hnsw"}
+
+
+def load_vectors(config):
+    """vector field -> {listing id -> vector (a list)}, from the files written by get_embeddings.py."""
+    vectors = {}
+    for spec in config.get("embeddings", []):
+        path = ROOT / spec["file"]
+        if not path.exists():
+            raise SystemExit(f"{path} not found: run python scripts/get_embeddings.py --setup <setup> first")
+        data = np.load(path)
+        vectors[spec["field"]] = dict(zip(data["ids"].tolist(), data["vectors"].tolist()))
+    return vectors
+
+
+def load_signals(config):
+    """listing id -> {signal field: value}, from the "signals" block (empty without one)."""
+    if "signals" not in config:
+        return {}
+    spec = config["signals"]
+    with open(ROOT / spec["file"], encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    names = [c for c in rows[0] if c.startswith(spec["prefix"])]
+    return {f"listing_{r['id']}": {n: float(r[n]) for n in names} for r in rows}
+
+
+def signal_names(config):
+    """The signal fields of a setup, from the header of its signals file."""
+    if "signals" not in config:
+        return []
+    with open(ROOT / config["signals"]["file"], encoding="utf-8", newline="") as f:
+        return [c for c in next(csv.reader(f)) if c.startswith(config["signals"]["prefix"])]
 
 
 # _nest_parent_ holds the id of the parent listing of each review and POI; Solr fills it when the field exists
@@ -80,8 +137,12 @@ NEST_PARENT = {"name": "_nest_parent_", "type": "string", "indexed": True, "stor
 def schema_json(solr, config):
     """The schema of a setup in the Schema API format: its text field types and every field it declares.
     The other field types (string, pint, pfloat, plong, pdate, location) come with Solr's _default configset."""
-    return {"add-field-type": field_types(solr, config["analysis"]),
-            "add-field": schema_fields(config["schema"]) + [NEST_PARENT]}
+    types = field_types(solr, config["analysis"])
+    if "vector" in config["schema"]:
+        types.append(vector_type(config["schema"]["vector"]))
+    vector_fields = [spec["field"] for spec in config.get("embeddings", [])]
+    fields = schema_fields(config["schema"], vector_fields, signal_names(config))
+    return {"add-field-type": types, "add-field": fields + [NEST_PARENT]}
 
 
 def schema_path(config):
@@ -152,12 +213,13 @@ def report(solr, start):
     print(f"indexing time: {time.time() - start:.0f} s, index size: {index['size']}")
 
 
-def nest(doc, config, translations):
-    """Keeps (setup 2) or removes (setup 1) the child documents.
+def nest(doc, config, translations, wiki_en=None):
+    """Keeps (setups 2 and 3) or removes (setup 1) the child documents.
 
     Only English reviews are kept: those in English, and the translations of the languages in
     `review_translated`, all in comments_en. A review in one of those languages without a translation yet is
-    skipped, and so is a review in any other language."""
+    skipped, and so is a review in any other language. With `wiki_en` (url -> English text, setup 3), each POI
+    with a Wikipedia article also gets its translation in wikipedia_text_en."""
     schema, dates = config["schema"], config["schema"]["date"]
     reviews, pois = doc.pop("reviews", []), doc.pop("pois", [])
     if config["nested"]["reviews"]:
@@ -175,6 +237,8 @@ def nest(doc, config, translations):
     if config["nested"]["pois"]:
         for p in pois:  # own field, so the POI names do not distort the statistics of the listing `name`
             p["poi_name"] = p.pop("name")
+            if wiki_en and wiki_en.get(p.get("wikipedia_url")):
+                p["wikipedia_text_en"] = wiki_en[p["wikipedia_url"]]
         doc["pois"] = [clean(p, dates) for p in pois]
     if config["setup"] == "setup2":
         # Review dicts carry their ISO date, so score_listing applies recency precedence.
@@ -187,7 +251,7 @@ def nest(doc, config, translations):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--setup", default="configs/setup2.json", help="configs/setup1.json or configs/setup2.json")
+    ap.add_argument("--setup", default="configs/setup2.json", help="configs/<setup>.json")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr", help="Solr base URL; the core is in the setup")
     ap.add_argument("--batch", type=int, default=200)
     ap.add_argument("--limit", type=int)
@@ -205,6 +269,17 @@ def main():
     density = PoiDensity()
     translations = load_translations() if config["nested"]["reviews"] else {}
     print(f"{len(translations)} translated reviews")
+    vectors, signals = load_vectors(config), load_signals(config)
+    for name, by_id in vectors.items():
+        print(f"{len(by_id)} listing vectors in {name}")
+    if signals:
+        print(f"{len(next(iter(signals.values())))} signals of {len(signals)} listings")
+    wiki_en = None
+    if config.get("wikipedia_en"):
+        wiki_en = translate_wikipedia.load_translations()
+        print(f"{len(wiki_en)} Wikipedia articles translated to English")
+        if not wiki_en:
+            raise SystemExit("no data/processed/wikipedia_en.jsonl: run make translate-wikipedia first")
     if args.reset:
         call(f"{solr}/update?commit=true", {"delete": {"query": "*:*"}})
     start = time.time()
@@ -213,7 +288,10 @@ def main():
         for line in f:
             listing = json.loads(line)
             density.add(listing)  # needs latitude and longitude, which clean() drops
-            nest(listing, config, translations)
+            nest(listing, config, translations, wiki_en)
+            for name, by_id in vectors.items():
+                listing[name] = by_id[listing["id"]]
+            listing.update(signals.get(listing["id"], {}))
             batch.append(clean(listing, config["schema"]["date"]))
             if len(batch) == args.batch:
                 call(f"{solr}/update", batch)

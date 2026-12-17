@@ -20,6 +20,7 @@ AIRBNB_lisboa := portugal/lisbon/lisbon
 BBOX_porto    := 40.76,-8.79,41.46,-8.10
 BBOX_lisboa   := 38.67,-9.5,39.31,-8.85
 QUERY_IDS     := 1 2 3 4
+P1_RUNS       ?= runs/p1-baseline.run runs/p1-amenity.run runs/p1-rules-desc.run runs/p1-rules.run runs/p1-xenc.run runs/p1-all.run
 
 AIRBNB := https://data.insideairbnb.com
 FILES  := $(foreach c,$(CITIES),$(addprefix $(RAW)/airbnb_$(c)/,listings.csv.gz reviews.csv.gz neighbourhoods.geojson) $(RAW)/osm/pois_$(c).json) $(RAW)/wikipedia/articles.jsonl
@@ -30,8 +31,8 @@ all: collect process analyze
 clean:
 	rm -rf data analysis/figures analysis/tables
 
-.PHONY: all clean collect process translate analyze solr-up solr-down index runs pool judge qrels agreement evaluate app \
-	translate-wikipedia index-p2 p2 pool-p2
+.PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation runs pool judge qrels agreement evaluate app \
+	translate-wikipedia index-p2 p2 pool-p2 p1-test p1 p1-xenc p1-pool p1-evaluate
 
 # Downloads to data/raw/; existing files are skipped, so reruns resume
 collect: $(FILES)
@@ -53,7 +54,7 @@ $(RAW)/airbnb_%/neighbourhoods.geojson:
 	mv $@.part $@
 
 # Overpass is rate limited: run without -j
-$(RAW)/osm/pois_%.json: scripts/osm_query.overpass.in
+$(RAW)/osm/pois_%.json: scripts/data/osm_query.overpass.in
 	mkdir -p $(@D)
 	sed 's/@BBOX@/$(BBOX_$*)/' $< | curl -sSf -m 600 --retry 5 --retry-delay 30 -A "$(UA)" --data-urlencode data@- \
 		https://overpass-api.de/api/interpreter -o $@.part
@@ -64,7 +65,7 @@ $(RAW)/osm/pois_%.json: scripts/osm_query.overpass.in
 
 # ~15 minutes; needs the OSM POIs
 $(RAW)/wikipedia/articles.jsonl: $(foreach c,$(CITIES),$(RAW)/osm/pois_$(c).json)
-	$(PYTHON) -u scripts/fetch_wikipedia.py --raw $(RAW)
+	$(PYTHON) -u scripts/data/fetch_wikipedia.py --raw $(RAW)
 
 process: data/processed/documents.jsonl
 
@@ -73,7 +74,7 @@ data/processed/documents.jsonl: data_processing.py $(FILES)
 
 # ~10 hours on a CPU, resumes when rerun. Not a file target: .DELETE_ON_ERROR would discard the progress
 translate: data/processed/documents.jsonl
-	$(PYTHON) -u scripts/translate_reviews.py
+	$(PYTHON) -u scripts/data/translate_reviews.py
 
 # Wikipedia articles in English for P2 (data/processed/wikipedia_en.jsonl, ~1 hour, resumes)
 translate-wikipedia: data/processed/documents.jsonl
@@ -106,23 +107,23 @@ $(SIGNALS): data/processed/reviews_clean.csv configs/aspects.json
 SETUPS := setup1 setup2 dense
 index: solr-up data/processed/documents.jsonl $(VECTORS) $(SIGNALS)
 	for s in $(SETUPS); do \
-		$(PYTHON) -u scripts/solr_index.py --setup configs/$$s.json --reset $(ARGS) || exit 1; \
+		$(PYTHON) -u scripts/solr/solr_index.py --setup configs/$$s.json --reset $(ARGS) || exit 1; \
 	done
 
 # P2: setup 3 = setup 2 + English synonyms + Wikipedia in English (configs/setup3.json, core airbnb_s3). Not in
 # make index, as it needs make translate-wikipedia
 index-p2: solr-up data/processed/documents.jsonl
-	$(PYTHON) -u scripts/solr_index.py --setup configs/setup3.json --reset $(ARGS)
+	$(PYTHON) -u scripts/solr/solr_index.py --setup configs/setup3.json --reset $(ARGS)
 
 # P2 ablation: synonyms on/off x wiki pt/en/both (evaluation/p2/ablation.csv, runs/p2/)
 p2: solr-up
-	$(PYTHON) scripts/check_queries.py
+	$(PYTHON) scripts/solr/check_queries.py
 	$(PYTHON) scripts/synonyms_wiki_ablation.py $(ARGS)
 
 # New top-50 listings of the P2 runs (evaluation/p2/pool.csv), judged with
 # make judge RATER=A ARGS="--pool evaluation/p2/pool.csv --setup configs/setup3.json"
 pool-p2:
-	$(PYTHON) scripts/make_pool.py --setup configs/setup3.json --query-setup setup2 --runs runs/p2/*.run --tfidf-n 0 \
+	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup3.json --query-setup setup2 --runs runs/p2/*.run --tfidf-n 0 \
 		--exclude evaluation/pool.csv --out evaluation/p2/pool.csv
 
 # Evaluation: SET=in (IN1-IN4, default) or SET=test (test queries: own files, never used for tuning)
@@ -150,24 +151,24 @@ define run_setups
 	for s in $(1); do \
 		rm -f $(RUNS)/$$s.run; \
 		for f in $(2); do \
-			$(PYTHON) scripts/solr_query.py $$f --setup configs/$$s.json --trec $(RUNS)/$$s.run > /dev/null || exit 1; \
+			$(PYTHON) scripts/solr/solr_query.py $$f --setup configs/$$s.json --trec $(RUNS)/$$s.run > /dev/null || exit 1; \
 		done; \
 	done
 endef
 
 # Runs every system and ablation of the set (details in the README) and validates queries and runs
 runs: solr-up
-	$(PYTHON) scripts/check_queries.py
+	$(PYTHON) scripts/solr/check_queries.py
 ifeq ($(SET),test)
 	$(call run_setups,setup2 dense,$(QUERIES)/*.$$s.json)
 	$(PYTHON) scripts/m3_runs.py --queries "$(QUERIES)/*.{setup}.json" --out $(RUNS) --latency $(EVAL)/latency.csv \
 		--only setup2_aspects
 	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run --out $(RUNS)/hybrid.run --name hybrid
 	$(PYTHON) scripts/hybrid.py --runs $(RUNS)/setup2_aspects.run $(RUNS)/dense.run --out $(RUNS)/p4_aspects.run --name p4_aspects
-	$(PYTHON) scripts/check_queries.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
+	$(PYTHON) scripts/solr/check_queries.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
 else
 	$(call run_setups,$(SETUPS),$(foreach n,$(QUERY_IDS),$(QUERIES)/in$(n).$$s.json))
-	$(PYTHON) scripts/tie_ablation.py $(if $(wildcard evaluation/qrels.txt),--qrels evaluation/qrels.txt)
+	$(PYTHON) scripts/evaluation/tie_ablation.py $(if $(wildcard evaluation/qrels.txt),--qrels evaluation/qrels.txt)
 	$(PYTHON) scripts/m3_runs.py
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --out runs/hybrid.run --name hybrid
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2_aspects.run runs/dense.run --out runs/p4_aspects.run --name p4_aspects
@@ -176,59 +177,87 @@ else
 	done
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --depth 1000 --out runs/m3/hybrid_depth1000.run \
 		--name hybrid_depth1000
-	$(PYTHON) scripts/check_queries.py --runs runs/setup1.run runs/setup2.run runs/dense.run runs/setup2_aspects.run \
+	$(PYTHON) scripts/solr/check_queries.py --runs runs/setup1.run runs/setup2.run runs/dense.run runs/setup2_aspects.run \
 		runs/hybrid.run runs/p4_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 	$(PYTHON) scripts/latency.py
 endif
 
+# P1 unit tests (no Solr needed): elevator rules, recency, audit, fusion and ranking.
+p1-test:
+	$(PYTHON) scripts/p1/test_p1.py
+
+# P1 variants that do not need sentence-transformers. Reindex setup 2 first after a scoring or schema change
+# (`python scripts/solr/solr_index.py --setup configs/setup2.json --reset`).
+p1: p1-test solr-up
+	for v in baseline amenity rules-desc rules; do \
+		$(PYTHON) scripts/p1/p1_experiment.py --variant $$v || exit 1; \
+	done
+
+# Optional cross-encoder variants (install `scripts/requirements-p1.txt` first).
+p1-xenc: solr-up
+	for v in xenc all; do \
+		$(PYTHON) scripts/p1/p1_experiment.py --variant $$v || exit 1; \
+	done
+
+# Adds the top 50 of every P1 run to the judgment pool, keeping earlier judgments.
+p1-pool: solr-up
+	$(PYTHON) scripts/evaluation/make_pool.py --runs runs/setup1.run runs/setup2.run \
+		--extra-runs "runs/p1-*.run" --keep evaluation/pool.csv
+
+# Evaluates setup 2 and all P1 runs on the same qrels, then builds evaluation/p1_summary.{csv,md}.
+p1-evaluate:
+	$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/qrels.txt \
+		--runs $(P1_RUNS) runs/setup2.run --out evaluation/p1
+	$(PYTHON) scripts/p1/p1_report.py
+
 # SET=in: top 50 of the M3 systems and top 10 of the ablations, without the listings of the M2 and P2 pools
 pool:
 ifeq ($(SET),test)
-	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
+	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --k 10 --tfidf-n 0 \
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run \
 		--topics docs/topics/test_topics.trec --queries $(QUERIES) --out $(POOL)
 else
-	$(PYTHON) scripts/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
+	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
 		--exclude evaluation/pool.csv evaluation/p2/pool.csv --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
 		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
 # ARGS="--qids IN1" or ARGS="--recheck"
 judge:
-	$(PYTHON) scripts/judge.py --rater $(RATER) --pool $(POOL) --criteria $(CRITERIA) --queries $(QUERIES) \
+	$(PYTHON) scripts/evaluation/judge.py --rater $(RATER) --pool $(POOL) --criteria $(CRITERIA) --queries $(QUERIES) \
 		--out $(EVAL)/judgements_$(RATER).csv --independent $(ARGS)
 
 # SET=in merges the M2, P2 and M3 pools into one qrels
 qrels:
 ifeq ($(SET),test)
-	$(PYTHON) scripts/merge_judgements.py --pool $(POOL) --dir $(EVAL)
+	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) --dir $(EVAL)
 else
-	$(PYTHON) scripts/merge_judgements.py --pool evaluation/pool.csv $(wildcard evaluation/p2/pool.csv $(POOL))
+	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/pool.csv $(wildcard evaluation/p2/pool.csv $(POOL))
 endif
 
 # ARGS="--pool evaluation/pool.csv" for the M2 pool; ARGS="--pairs" adds each pair of raters
 agreement:
-	$(PYTHON) scripts/agreement.py --pool $(POOL) --dir $(EVAL) $(ARGS)
+	$(PYTHON) scripts/evaluation/agreement.py --pool $(POOL) --dir $(EVAL) $(ARGS)
 
 # SET=in: the M3 setups and each ablation against setup 2 (evaluation/m3*/), on the current qrels, and the change
 # of the M2 setups from the M2 qrels to these (evaluation/m3/qrels_change.csv). The M2 metrics (evaluation/metrics.csv)
-# are frozen with their qrels (evaluation/qrels_m2.txt): python scripts/evaluate.py --qrels evaluation/qrels_m2.txt
+# are frozen with their qrels (evaluation/qrels_m2.txt): python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt
 M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run
 evaluate:
 ifeq ($(SET),test)
-	$(PYTHON) scripts/evaluate.py --qrels $(EVAL)/qrels.txt --baseline setup2 --ks 10 --out $(EVAL) \
+	$(PYTHON) scripts/evaluation/evaluate.py --qrels $(EVAL)/qrels.txt --baseline setup2 --ks 10 --out $(EVAL) \
 		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
 else
-	$(PYTHON) scripts/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --latex --out evaluation/m3
+	$(PYTHON) scripts/evaluation/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --latex --out evaluation/m3
 	$(PYTHON) scripts/qrels_change.py
-	$(PYTHON) scripts/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --cut 200 --out evaluation/m3_cut200
-	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspects_praise.run \
+	$(PYTHON) scripts/evaluation/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --cut 200 --out evaluation/m3_cut200
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspects_praise.run \
 		runs/m3/setup2_aspects_raw.run runs/hybrid.run runs/p4_aspects.run --baseline setup2 --latex --out evaluation/m3_p4
-	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspect_word.run \
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/setup2.run runs/setup2_aspects.run runs/m3/setup2_aspect_word.run \
 		runs/m3/setup2_rating.run runs/m3/setup2_reviews15.run --baseline setup2 --latex --out evaluation/m3_p4_alt
-	$(PYTHON) scripts/evaluate.py --runs runs/setup2.run runs/dense.run runs/m3/dense_minilm.run runs/hybrid.run \
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/setup2.run runs/dense.run runs/m3/dense_minilm.run runs/hybrid.run \
 		runs/m3/setup2_rerank.run runs/m3/setup2_minmax.run --baseline setup2 --latex --out evaluation/m3_fusion
-	$(PYTHON) scripts/evaluate.py --runs runs/hybrid.run runs/m3/hybrid_k10.run runs/m3/hybrid_k100.run \
+	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/hybrid.run runs/m3/hybrid_k10.run runs/m3/hybrid_k100.run \
 		runs/m3/hybrid_depth1000.run --baseline hybrid --out evaluation/m3_rrf
 endif
 

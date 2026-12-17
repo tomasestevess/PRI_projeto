@@ -9,6 +9,10 @@ score, through Solr's [subquery] transformer. The child queries are the ones of 
 nested documents (setup 1) are not affected.
 
 A query file is a JSON object with "query" (the text), "filter" (a list of fq), "fields" (fl) and "limit" (rows).
+For each entry of a setup's "embeddings" list whose parameter ($query_vector) the query refers to, the text is
+turned into a vector (scripts/get_embeddings.py, with the model's query prefix) and sent with the request, by POST
+as in tutorial 7. A setup whose query does not use the vectors (setup 2) never computes them. The filters are applied
+before the knn search, so topK counts only the listings that pass them.
 
 Usage: python scripts/solr/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
        python scripts/solr/solr_query.py <query.json> --setup configs/setup2.json --children 3
@@ -23,6 +27,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 # Pseudo-field returned for each listing -> (doc_type of the children, key of their query in the setup config,
 # fields shown)
@@ -46,6 +54,24 @@ def content_words(text):
     from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
     return " ".join(w for w in re.findall(r"[^\W\d_]+", text)
                     if w.lower() not in ENGLISH_STOP_WORDS and w.lower() not in GENERIC)
+
+
+def with_synonyms(words, langs):
+    """The words plus their synonyms in the setup's synonym lists (SYNONYMS in solr_analysis.py), so that the evidence
+    shown to a rater also has the reviews that match through a synonym ("elevator" -> also "lift")."""
+    from scripts.solr.solr_analysis import SYNONYMS
+    out = list(words)
+    for lang in langs:
+        for group in SYNONYMS[lang]:
+            if any(w.lower() in group for w in words):
+                out += [t for t in group if " " not in t and t not in out]
+    return out
+
+
+def query_path(folder, qid, setup):
+    """The query file of a need for a setup, <qid>.<setup>.json; setup 3 has none and uses the one of setup 2."""
+    path = Path(folder) / f"{qid.lower()}.{setup}.json"
+    return path if path.exists() else Path(folder) / f"{qid.lower()}.setup2.json"
 
 
 def word_pattern(words):
@@ -75,11 +101,22 @@ def child_params(config, query, n, evidence=False):
     return params, fl
 
 
+def vector_params(config, params, text):
+    """The vector of the query text for each vector parameter that the parameters refer to ($query_vector)."""
+    used = " ".join(v for v in params.values() if isinstance(v, str))
+    specs = [s for s in config.get("embeddings", []) if f"${s['param']}" in used]
+    if not specs:
+        return {}
+    from scripts.get_embeddings import query_vector  # loads torch, only for the setups that need it
+    return {s["param"]: query_vector(text, s) for s in specs}
+
+
 def run(solr, config, query, children=0):
     params = {**config["query"]["params"], **query.get("params", {}), "user_q": query["query"],
               "fq": query.get("filter", []), "fl": query["fields"], "rows": query.get("limit", 10),
               "wt": "json"}
     params.setdefault("q", query["query"])  # setup 1: edismax on the text itself
+    params.update(vector_params(config, params, query["query"]))
     if children:
         sub, fl = child_params(config, query, children)
         params.update(sub)

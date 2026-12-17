@@ -1,4 +1,4 @@
-"""Text analysis for a Solr core: the field types of a setup (configs/setupN.json, key "analysis") and the
+"""Text analysis for a Solr core: the field types of a setup (configs/<setup>.json, key "analysis") and the
 query-time synonyms (key "synonyms").
 
 Each entry of "analysis" has a `name` and a `kind`:
@@ -11,9 +11,13 @@ Each entry of "analysis" has a `name` and a `kind`:
            (before the stop filter, so synonyms are written with their accents).
 
 Synonyms are stored in managed resources (one per language, `syn_<lang>`), loaded from SYNONYMS below.
-They are left for M3: no setup of M2 lists them, so the M2 comparison is made without synonyms.
+Setups 1 and 2 (M2) list none; setup 3 uses the English ones (scripts/synonyms_wiki_ablation.py compares it with
+and without them). They are single words: with sow=true (setup 2 and 3) eDisMax analyses each word of the query
+alone, so a multi-word synonym such as "air conditioning" never matches.
 """
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -25,7 +29,10 @@ SYNONYMS = {
     "en": [["air conditioning", "air conditioner", "ac", "aircon"], ["apartment", "flat"],
            ["quiet", "peaceful", "calm", "silent"], ["dirty", "filthy", "unclean"],
            ["broken", "faulty", "malfunctioning"], ["breakfast", "brunch"], ["noisy", "loud"],
-           ["wifi", "internet"], ["metro", "subway"], ["elevator", "lift"]],
+           ["wifi", "internet"], ["metro", "subway"], ["elevator", "lift"],
+           # general travel vocabulary (setup 3): words that guests and hosts use for the same thing
+           ["monument", "landmark"], ["beach", "seaside"], ["children", "kids"],
+           ["easy", "smooth", "effortless"], ["functioning", "working", "operational"]],
     "pt": [["ar condicionado", "ac", "climatização"], ["apartamento", "flat"],
            ["sossegado", "tranquilo", "silencioso", "calmo"], ["sujo", "imundo"],
            ["avariado", "estragado", "partido", "avariada", "estragada"],
@@ -36,7 +43,15 @@ SYNONYMS = {
 def _call(url, payload=None, method=None):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data, {"Content-Type": "application/json"}, method=method)
-    return json.loads(urllib.request.urlopen(req, timeout=600).read())
+    for attempt in range(5):  # the connection to Solr in Docker sometimes drops: try again
+        try:
+            return json.loads(urllib.request.urlopen(req, timeout=600).read())
+        except urllib.error.HTTPError:
+            raise
+        except (ConnectionError, urllib.error.URLError):
+            if attempt == 4:
+                raise
+            time.sleep(30)
 
 
 def _syn(lang):
