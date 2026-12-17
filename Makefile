@@ -33,7 +33,7 @@ clean:
 	rm -rf data analysis/figures analysis/tables
 
 .PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation runs pool judge qrels agreement evaluate app \
-	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate p3-systems p3-systems-evaluate
+	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate p3-test p3-systems p3-systems-evaluate
 
 # Downloads to data/raw/; existing files are skipped, so reruns resume
 collect: $(FILES)
@@ -164,6 +164,7 @@ runs: solr-up
 	$(PYTHON) scripts/solr/check_queries.py
 ifeq ($(SET),p3)
 	$(PYTHON) scripts/p3/run_p3.py --queries $(QUERIES) --out $(RUNS)
+	$(PYTHON) scripts/solr/check_queries.py --runs $(RUNS)/p3_*.run
 else ifeq ($(SET),test)
 	$(call run_setups,setup2 dense,$(QUERIES)/*.$$s.json)
 	$(PYTHON) scripts/m3_runs.py --queries "$(QUERIES)/*.{setup}.json" --out $(RUNS) --latency $(EVAL)/latency.csv \
@@ -204,6 +205,10 @@ endif
 # P1 unit tests (no Solr needed): elevator rules, recency, audit, fusion and ranking.
 p1-test:
 	$(PYTHON) scripts/p1/test_p1.py
+
+# P3 unit tests (no Solr and no geo_features.csv needed): query parser, fallback by municipality, filters, boost.
+p3-test:
+	$(PYTHON) scripts/p3/test_p3.py
 
 # P1 variants that do not need sentence-transformers. Reindex setup 2 first after a scoring or schema change
 # (`python scripts/solr/solr_index.py --setup configs/setup2.json --reset`).

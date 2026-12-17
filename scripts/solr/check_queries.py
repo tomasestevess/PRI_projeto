@@ -1,11 +1,14 @@
-"""Checks the query files, the topics and (optionally) the run files, of the INs and of the test queries.
+"""Checks the query files, the topics and (optionally) the run files, of the INs, the test queries and the P3 queries.
 
 The test queries (scripts/queries/test/tNN.setup2|dense.json, docs/topics/test_topics.trec,
-docs/test-relevance-criteria.md) must have the same text as their topic in both setups, the same filters in both,
-and only the filters that the text states (doc_type, city, accommodates): no POI filter written by hand.
-Run files under runs/test/ are checked against the test queries, the others against IN1-IN4.
+docs/test-relevance-criteria.md) and the P3 queries (scripts/queries/p3/lNN.setup2|dense.json,
+docs/topics/p3_topics.trec, docs/p3-relevance-criteria.md) must have the same text as their topic in both setups,
+the same filters in both, and only the filters that the text states (doc_type, city, accommodates): no POI filter
+written by hand, because P3 gets the municipality and the distance out of the text itself.
+Run files under runs/test/ are checked against the test queries, the ones under runs/p3/ against the P3 queries and
+the others against IN1-IN4.
 
-Usage: python scripts/solr/check_queries.py [--runs runs/setup1.run runs/setup2.run runs/test/setup2.run]
+Usage: python scripts/solr/check_queries.py [--runs runs/setup1.run runs/setup2.run runs/test/setup2.run runs/p3/p3_v1.run]
 """
 import argparse
 import json
@@ -90,43 +93,54 @@ TEST_SETUPS = ("setup2", "dense")
 TEST_FILTER = re.compile(r"doc_type:listing$|city:(porto|lisboa)$|accommodates:\[\d+ TO \*\]$")
 
 
-def check_test_queries():
-    """The test queries; returns their ids (T01, ...)."""
-    titles = read_topics("docs/topics/test_topics.trec")
-    criteria = (ROOT / "docs/test-relevance-criteria.md").read_text(encoding="utf-8")
-    qdir = ROOT / "scripts/queries/test"
+def check_query_set(topics, criteria_file, queries_dir):
+    """A set of queries judged by the criteria of its own file (the test queries, the P3 queries); returns the ids."""
+    titles = read_topics(topics)
+    criteria = (ROOT / criteria_file).read_text(encoding="utf-8")
+    qdir = ROOT / queries_dir
+    label = qdir.name
     ids = sorted({p.name.split(".")[0].upper() for p in qdir.glob("*.json")})
     if ids != sorted(titles):
-        err(f"test queries {ids} differ from the test topics {sorted(titles)}")
+        err(f"{label} queries {ids} differ from the topics of {topics} {sorted(titles)}")
     for qid in ids:
         if not re.search(rf"^## {qid}:", criteria, re.M):
-            err(f"test-relevance-criteria.md: missing section {qid}")
+            err(f"{Path(criteria_file).name}: missing section {qid}")
         data = {}
         for s in TEST_SETUPS:
             p = qdir / f"{qid.lower()}.{s}.json"
             if not p.exists():
-                err(f"missing test/{p.name}")
+                err(f"missing {label}/{p.name}")
                 continue
             q = data[s] = json.loads(p.read_text(encoding="utf-8"))
             if set(q) != KEYS:
-                err(f"test/{p.name}: keys {sorted(q)} (expected {sorted(KEYS)})")
+                err(f"{label}/{p.name}: keys {sorted(q)} (expected {sorted(KEYS)})")
                 continue
             if "doc_type:listing" not in q["filter"] or q["limit"] != 1000:
-                err(f"test/{p.name}: needs doc_type:listing and limit 1000")
+                err(f"{label}/{p.name}: needs doc_type:listing and limit 1000")
             for f in q["filter"]:
                 if not TEST_FILTER.match(f):
-                    err(f"test/{p.name}: filter {f!r} is not stated by the text (only city and guests)")
+                    err(f"{label}/{p.name}: filter {f!r} is not stated by the text (only city and guests)")
             if q["query"].strip().lower() != titles.get(qid):
-                err(f"test/{p.name}: query {q['query']!r} differs from the topic title {titles.get(qid)!r}")
+                err(f"{label}/{p.name}: query {q['query']!r} differs from the topic title {titles.get(qid)!r}")
         if len(data) == 2 and data["setup2"] != data["dense"]:
-            err(f"{qid}: the setup2 and dense test files differ")
+            err(f"{qid}: the setup2 and dense {label} files differ")
     return ids
 
 
-def check_runs(paths, test_ids):
+def check_test_queries():
+    """The test queries; returns their ids (T01, ...)."""
+    return check_query_set("docs/topics/test_topics.trec", "docs/test-relevance-criteria.md", "scripts/queries/test")
+
+
+def check_p3_queries():
+    """The queries of P3; returns their ids (L01, ...)."""
+    return check_query_set("docs/topics/p3_topics.trec", "docs/p3-relevance-criteria.md", "scripts/queries/p3")
+
+
+def check_runs(paths, test_ids, p3_ids):
     for path in paths:
         p = Path(path)
-        expected = test_ids if "test" in p.parts else IN_SCOPE
+        expected = test_ids if "test" in p.parts else p3_ids if "p3" in p.parts else IN_SCOPE
         if not p.exists():
             err(f"{path}: not found (run make runs)")
             continue
@@ -155,7 +169,7 @@ if __name__ == "__main__":
     ap.add_argument("--runs", nargs="*", default=[])
     args = ap.parse_args()
     check_queries(check_topics())
-    check_runs(args.runs, check_test_queries())
+    check_runs(args.runs, check_test_queries(), check_p3_queries())
     if errors:
         sys.exit("\n".join(["FAILED:"] + errors))
     print("OK")

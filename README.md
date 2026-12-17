@@ -64,7 +64,7 @@ the `.venv` Python automatically when that environment exists.
 
 ### Evaluation
 
-The evaluation targets work on one query set, chosen with `SET`: `SET=in` (the default) for the in-scope needs IN1–IN4, `SET=test` for the test queries of M3. The test queries (11 queries that are not INs: `scripts/queries/test/`, `docs/topics/test_topics.trec`, criteria in `docs/test-relevance-criteria.md`) are only used to see whether the M3 gains generalise. They have their own runs (`runs/test/`), pool, judgements, qrels and metrics (`evaluation/test/`), are judged on the top 10 (P@10) and are never used to choose a setting. The order is the same for both:
+The evaluation targets work on one query set, chosen with `SET`: `SET=in` (the default) for the in-scope needs IN1–IN4, `SET=test` for the test queries of M3, `SET=p3` for the location queries of P3 (below). The test queries (11 queries that are not INs: `scripts/queries/test/`, `docs/topics/test_topics.trec`, criteria in `docs/test-relevance-criteria.md`) are only used to see whether the M3 gains generalise. They have their own runs (`runs/test/`), pool, judgements, qrels and metrics (`evaluation/test/`), are judged on the top 10 (P@10) and are never used to choose a setting. The order is the same for both:
 
 ```
 make runs                 # or: make runs SET=test
@@ -102,6 +102,8 @@ The M2 pool, `evaluation/pool.csv`, is judged and closed, and `make pool` never 
 - the same metrics for M3, every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects, final) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs with depth 100 have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_p4_alt/` (the aspect words, the rating, weight 1.5 on the reviews), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid) and `evaluation/m3_final/` (the final system without the cross-encoder, with depth 100 and with one score per review, against final). The P1 variants are evaluated by `make p1-evaluate` (`evaluation/p1/`, `evaluation/m3_p1/`), and the P2 variants by `make p2` (`evaluation/p2/ablation.csv`) and against setup 2 and hybrid in `evaluation/m3_p2/` and `evaluation/m3_p2_hybrid/` (see [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md)).
 
 With `SET=test`: P@10 of every system and its wins, ties and losses per query against setup 2 (`evaluation/test/`). `scripts/evaluation/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
+
+With `SET=p3` the five location queries of P3 (L01 to L05: `scripts/queries/p3/`, `docs/topics/p3_topics.trec`, criteria and parameters in [docs/p3-relevance-criteria.md](docs/p3-relevance-criteria.md)) are fixed before any run. P3 reads the POI type and the municipality out of the text of each query (`scripts/p3/query_parser.py`) and compares six systems built on the final system: `p3_v0` (no P3), `p3_vm` (only the municipality, widened to the neighbours that have what is asked), `p3_v1` (vm and a hard filter: a POI of the type within 500 m), `p3_v1_nofallback` (v1 without the widening), `p3_v2` (vm and a boost `1/(1+d/200)` by the distance) and `p3_v3` (as v2 with the distance to the zone, a DBSCAN cluster, for the historic POIs). Build the table of distances first, once: `python scripts/p3/geo_features.py` (`data/processed/geo_features.csv`, about 20 s). `make runs SET=p3` writes the runs and `conditions.json` (what P3 extracted from each query) in `runs/p3/`; `make pool SET=p3` builds `evaluation/p3/pool.csv` with the top 20 of the six runs and, for each listing, the municipality and the distance to the nearest POI of each type asked (`place_evidence`, the distance the criteria use); `evaluation/p3/pool_sources.csv` says which system brought each listing and must not be opened before judging; `make judge SET=p3 RATER=<letter>` and `make qrels SET=p3` as above; `make evaluate SET=p3` gives P@10, P@20 and AP of the six systems per query, against `p3_v0`. The pool of P3 is judged by raters A and B (B, the owner of the proposal); where they disagree, the decision of B is written in `evaluation/p3/resolutions.csv`. `make qrels SET=p3` also merges the listings that only the runs of `make p3-systems` bring (`evaluation/p3/pool_systems.csv`, judged by A). Its unit tests run without Solr: `make p3-test`.
 
 ## Search interface
 A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid, P4 aspetos (`p4_aspects`) and the final system (`final`, the same re-ranking as `runs/final.run`, through `rerank()` of `scripts/final_system.py`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
@@ -143,6 +145,12 @@ scripts/
     p1_experiment.py            amenity, rules and cross-encoder reranking variants
     p1_report.py                P1 ablation summary (IN4 AP, MAP, audit counts, latency)
     test_p1.py                  P1 unit tests (make p1-test)
+  p3/                           P3 attributes extracted from the query: POI type and municipality
+    geo_features.py             distance of each listing to each type of POI, POI zones (DBSCAN) and the fallback by municipality
+    query_parser.py             dictionary parser (English and Portuguese) of the POI type and the municipality of a query
+    run_p3.py                   final system with the P3 variants v0, vm, v1, v1_nofallback, v2 and v3 (make runs SET=p3)
+    make_pool_p3.py             P3 pool, with the municipality and the distance shown to the rater (make pool SET=p3)
+    test_p3.py                  P3 unit tests (make p3-test)
   queries/                      query JSON files and reusable templates (INs, test and dev queries)
   aspect_signals.py             aspect signals of P4 from the reviews (make index)
   embedding_quality.py          angle between the query and the relevant and non-relevant listings
@@ -168,6 +176,7 @@ docs/p2-synonyms-wiki.md        P2 (p2_synonyms) synonyms and English Wikipedia:
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
 docs/test-relevance-criteria.md relevance criteria of the test queries of M3
+docs/p3-relevance-criteria.md   relevance criteria and fixed parameters of the P3 location queries
 docs/tie-ablation.md            ablation of the eDisMax tie
 docs/m3-hybrid-p4.md            M3: dense, hybrid and P4, the origin of each number and the results
 docs/report_solr_schema.md      report section: document model, schema, language analysis, setups

@@ -52,35 +52,37 @@ from 9547 to 8032 listings (Porto only) and IN2 from 1396 to 715 (Lisboa, Oeiras
 Pool: the P3 pool (`evaluation/p3/pool.csv`, top 20 of the runs of `run_p3.py`) plus the listings in the top 20 of
 the 16 runs of `run_p3_systems.py` that it does not have (`evaluation/p3/pool_systems.csv`), judged against
 `docs/p3-relevance-criteria.md` and merged into one qrels (`evaluation/p3/qrels.txt`). The place and the distance are measured; the aspect (quiet, view, spacious) is read in the
-description and the reviews. 325 listings are relevant (L01 63, L02 37, L03 101, L04 54, L05 70) and 34 are near
+description and the reviews. Raters A (both pools) and B (the P3 pool) judged the 223 listings of the P3 pool, and
+where they disagree (31 listings, κ 0.69) the decision of B, the owner of P3, is kept (`evaluation/p3/resolutions.csv`).
+324 listings are relevant (L01 63, L02 41, L03 101, L04 56, L05 63) and 34 are near
 misses among the 581 pooled listings, all judged; the runs of `run_p3_systems.py` are fully judged at 10 and 20.
 
 P@10 and MAP over L01, L02, L04 and L05 (the four with an aspect), and L03 apart (control query, no aspect):
 
 | System | P@10 none | muni | filter | boost | MAP none | muni | filter | boost |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| setup 2 | 0.200 | 0.425 | 0.525 | **0.625** | 0.166 | 0.246 | **0.405** | 0.365 |
-| dense | 0.375 | 0.425 | **0.700** | 0.600 | 0.176 | 0.195 | **0.430** | 0.319 |
-| hybrid | 0.425 | 0.500 | **0.775** | 0.675 | 0.203 | 0.258 | **0.532** | 0.431 |
-| final | 0.425 | 0.525 | **0.900** | 0.825 | 0.302 | 0.339 | **0.644** | 0.552 |
+| setup 2 | 0.275 | 0.475 | 0.575 | **0.725** | 0.187 | 0.275 | **0.435** | 0.419 |
+| dense | 0.350 | 0.400 | **0.750** | 0.575 | 0.172 | 0.190 | **0.433** | 0.324 |
+| hybrid | 0.425 | 0.475 | 0.700 | **0.725** | 0.213 | 0.270 | **0.521** | 0.456 |
+| final | 0.425 | 0.500 | **0.900** | 0.850 | 0.309 | 0.336 | **0.643** | 0.570 |
 
 | L03 (museums, Lisboa) | AP none | muni | filter | boost |
 |---|---:|---:|---:|---:|
 | setup 2 | 0.168 | 0.309 | 0.397 | **0.410** |
-| final | 0.468 | 0.580 | **0.612** | 0.519 |
+| final | 0.468 | 0.581 | **0.612** | 0.519 |
 
 - Without P3 the systems put few listings that meet the place and the distance at the top: in the final system,
   L05 (park and supermarket in Porto) has P@10 0.1 and L01 0.2.
 - The municipality alone (`muni`) helps little. The distance is what matters.
-- The filter is the best variant in every system but setup 2, where the boost has a higher P@10 (0.625 against
-  0.525) and a lower MAP. In the final system the filter gives P@10 0.900 and MAP 0.644 (+0.342 over `none`).
+- The filter has the best MAP in every system. In setup 2 and the hybrid the boost has a higher P@10 (0.725 against
+  0.575 and 0.700). In the final system the filter gives P@10 0.900 and MAP 0.643 (+0.334 over `none`).
 - The boost is below the filter after the fusion: each retrieval part is boosted, but RRF only uses ranks, and the
   cross-encoder then reorders the top 100 without knowing the distances, so listings farther than 500 m come back
   into the top 10 (L01 final: 1.0 with the filter, 0.7 with the boost).
-- Per query, final system with the filter: L01 1.0, L02 0.8, L03 1.0, L04 1.0, L05 0.8.
+- Per query, final system with the filter: L01 1.0, L02 0.9, L03 1.0, L04 0.9, L05 0.8.
 
 **1 km radius** (near misses relevant, `evaluation/p3_systems/p3_1km/`): the filter is still the best variant of the
-final system (P@10 0.900, MAP 0.578 against 0.650 and 0.388 without P3). The gap narrows, since `none` gains most
+final system (P@10 0.900, MAP 0.578 against 0.650 and 0.395 without P3). The gap narrows, since `none` gains most
 from the near misses.
 
 ## INs (IN1–IN4), current qrels
@@ -118,7 +120,7 @@ municipality is restricted only together with that concept. With this rule:
 
 | Query set | Final system | With P3 | Change |
 |---|---:|---:|---:|
-| P3 queries, L01–L05 (MAP) | 0.335 | 0.637 | +0.302 |
+| P3 queries, L01–L05 (MAP) | 0.341 | 0.637 | +0.296 |
 | INs with the manual filters removed (MAP) | 0.451 | 0.556 | +0.105 |
 | INs, manual filters of the M2 (MAP) | 0.572 | — | — |
 | Test queries (MAP) | 0.630 | 0.630 | +0.001 (T08 only) |
@@ -132,7 +134,7 @@ the final system with the filter is 1.13 s against 1.25 s without it on the P3 q
 ```
 make runs SET=p3            # the final system with the variants v0-v3 (runs/p3)
 make pool SET=p3            # evaluation/p3/pool.csv, with the place evidence for the raters
-make judge SET=p3 RATER=A
+make judge SET=p3 RATER=A   # and RATER=B; ties are settled in evaluation/p3/resolutions.csv
 make p3-systems             # geo features, parser check, runs of every system (runs/p3_systems/p3, in, test)
 make p3-systems-evaluate    # qrels of both P3 pools (500 m and 1 km) and metrics in evaluation/p3_systems/
 ```
