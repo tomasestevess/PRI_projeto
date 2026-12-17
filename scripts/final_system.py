@@ -54,6 +54,29 @@ def fetch(solr, core, ids):
     return {doc["id"]: doc for doc in docs}
 
 
+def rerank(solr, core, setup, query, ids, model=None, xenc_depth=100, children=10, rules_weight=0.20,
+           description_weight=0.60, log=lambda message: None):
+    """The ranking of one query after the re-rankers: the cross-encoder on the top xenc_depth (if a model is
+    given), then the elevator rules (if the query asks for an elevator). Other queries keep the order of ids."""
+    elevator = ELEVATOR_QUERY_RE.search(query["query"]) is not None
+    if not (elevator or model):
+        return list(ids)
+    found = fetch(solr, core, ids)
+    docs = [found.get(docid, {"id": docid}) for docid in ids]
+    if model:
+        attach_children(solr, setup, query, docs[:xenc_depth], children)
+        scores = score_cross_encoder(model, query["query"], docs, xenc_depth)
+        docs = rank_documents(docs, "xenc", query["query"], amenity_weight=0.0, rules_weight=0.0,
+                              description_weight=description_weight, xenc_weight=0.0,
+                              xenc_depth=xenc_depth, cross_scores=scores)
+        log(f"top {xenc_depth} reordered by the cross-encoder")
+    if elevator:
+        docs = rank_documents(docs, "rules", query["query"], amenity_weight=0.0, rules_weight=rules_weight,
+                              description_weight=description_weight, xenc_weight=0.0, xenc_depth=1)
+        log(f"elevator query, {len(docs)} listings re-ranked by the rules")
+    return [doc["id"] for doc in docs]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="runs/setup2_aspects.run")
@@ -76,27 +99,9 @@ def main():
     lines = []
     for qid in sorted(base):
         query = json.loads((Path(args.queries) / f"{qid.lower()}.setup2.json").read_text(encoding="utf-8"))
-        ids = base[qid]
-        elevator = ELEVATOR_QUERY_RE.search(query["query"]) is not None
-        if not (elevator or model):
-            lines += [f"{qid} Q0 {docid} {rank} {len(ids) - rank + 1} final_lexical"
-                      for rank, docid in enumerate(ids, 1)]
-            continue
-        found = fetch(solr, args.core, ids)
-        docs = [found.get(docid, {"id": docid}) for docid in ids]
-        if model:
-            attach_children(solr, setup, query, docs[: args.xenc_depth], args.children)
-            scores = score_cross_encoder(model, query["query"], docs, args.xenc_depth)
-            docs = rank_documents(docs, "xenc", query["query"], amenity_weight=0.0, rules_weight=0.0,
-                                  description_weight=args.description_weight, xenc_weight=0.0,
-                                  xenc_depth=args.xenc_depth, cross_scores=scores)
-            print(f"{qid}: top {args.xenc_depth} reordered by the cross-encoder")
-        ids = [doc["id"] for doc in docs]
-        if elevator:
-            ids = [doc["id"] for doc in rank_documents(
-                docs, "rules", query["query"], amenity_weight=0.0, rules_weight=args.rules_weight,
-                description_weight=args.description_weight, xenc_weight=0.0, xenc_depth=1)]
-            print(f"{qid}: elevator query, {len(ids)} listings re-ranked by the rules")
+        ids = rerank(solr, args.core, setup, query, base[qid], model, xenc_depth=args.xenc_depth,
+                     children=args.children, rules_weight=args.rules_weight,
+                     description_weight=args.description_weight, log=lambda m: print(f"{qid}: {m}"))
         lines += [f"{qid} Q0 {docid} {rank} {len(ids) - rank + 1} final_lexical"
                   for rank, docid in enumerate(ids, 1)]
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")

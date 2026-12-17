@@ -15,6 +15,10 @@ What is timed, from the request to the parsed answer, as for the runs:
                                           1000 with the elevator fields, then the rules re-ranking, or the
                                           request for the reviews of the top 100 and the TinyBERT cross-encoder
   final, hybrid_xenc_tinybert             the same, on setup2_aspects for final, fused with dense by RRF
+  final_rerank                            setup2_aspects and dense (top 1000 each) fused by RRF with depth 1000,
+                                          then the request for the fields of the fused listings and the reviews
+                                          of the top 100, the TinyBERT cross-encoder and, on elevator queries,
+                                          the rules (scripts/final_system.py)
 The P1 systems are only timed when named in --systems (the cross-encoder is loaded before timing).
 Every request asks for 1000 listings, more than queryResultMaxDocsCached (200 in solrconfig.xml), so Solr's query
 result cache never answers a repeated query; the filter and document caches are warm, as on a running server.
@@ -37,6 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from scripts.final_system import rerank  # noqa: E402
 from scripts.get_embeddings import query_vector  # noqa: E402
 from scripts.hybrid import rrf  # noqa: E402
 from scripts.m3_runs import aspects_variant, load, read_queries  # noqa: E402
@@ -73,7 +78,7 @@ def main():
             config, _ = change(config, query)
         return [d["id"] for d in run(solr, config, {**query, "fields": "id,score", "limit": LIMIT})["docs"]]
 
-    model = load_cross_encoder(TINYBERT) if any("xenc" in s for s in args.systems) else None
+    model = load_cross_encoder(TINYBERT) if any("xenc" in s or s == "final_rerank" for s in args.systems) else None
 
     def p1(qid, variant, change=None):
         config, query = copy.deepcopy(configs["setup2"]), queries["setup2"][qid]
@@ -90,6 +95,11 @@ def main():
                                 cross_scores=scores)
         return [d["id"] for d in ranked]
 
+    def final_rerank(qid):
+        fused = [d for d, _ in rrf([search("setup2", qid, with_aspects), search("dense", qid)], K, LIMIT)][:LIMIT]
+        return rerank(solr, configs["setup2"]["core"], configs["setup2"], queries["setup2"][qid], fused, model,
+                      xenc_depth=XENC_DEPTH, children=CHILDREN)
+
     systems = {
         "setup1": lambda q: search("setup1", q),
         "setup2": lambda q: search("setup2", q),
@@ -102,6 +112,7 @@ def main():
         "final": lambda q: rrf([p1(q, "rules", with_aspects), search("dense", q)], K, DEPTH),
         "p1_xenc_tinybert": lambda q: p1(q, "xenc"),
         "hybrid_xenc_tinybert": lambda q: rrf([p1(q, "xenc"), search("dense", q)], K, DEPTH),
+        "final_rerank": final_rerank,
     }
     unknown = set(args.systems) - set(systems)
     if unknown:
