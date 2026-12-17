@@ -223,7 +223,7 @@ ifeq ($(SET),test)
 else
 	$(PYTHON) scripts/evaluation/make_pool.py --setup configs/setup2.json --tfidf-n 0 --out $(POOL) \
 		--keep $(wildcard $(POOL)) --exclude evaluation/pool.csv \
-		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/final_xenc.run runs/final_rerank.run runs/p1-*.run runs/p2/*.run) \
+		--runs runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run $(wildcard runs/final_xenc.run runs/final_rerank.run runs/final_maxp.run runs/p1-*.run runs/p2/*.run) \
 		--extra-k 10 --extra-runs runs/setup2_aspects.run $$(ls runs/m3/*.run | grep -v _check)
 endif
 
