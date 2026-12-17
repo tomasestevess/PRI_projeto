@@ -177,6 +177,7 @@ docs/p2-synonyms-wiki.md        P2 (p2_synonyms) synonyms and English Wikipedia:
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
 docs/test-relevance-criteria.md relevance criteria of the test queries of M3
+docs/p3-location.md             P3 (p3_location) place attributes extracted from the query: method, results and limits
 docs/p3-relevance-criteria.md   relevance criteria and fixed parameters of the P3 location queries
 docs/tie-ablation.md            ablation of the eDisMax tie
 docs/m3-hybrid-p4.md            M3: dense, hybrid and P4, the origin of each number and the results
