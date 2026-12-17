@@ -3,7 +3,7 @@
 The pool of a need has:
   1. the top k (default 50) of each run, merged without duplicates. The runs are the ones of make runs
      and, with --extra-runs, other runs to be compared on the same judgements, such as the tie variants of
-     scripts/tie_ablation.py (runs/tie/*.run); --extra-k pools a shorter top of those (e.g. 10 for ablations);
+     scripts/evaluation/tie_ablation.py (runs/tie/*.run); --extra-k pools a shorter top of those (e.g. 10 for ablations);
   2. a semi-automatic extension: the results ranked k+1 to --tfidf-depth (default 200) in the main runs are
      scored by tf-idf against the topic (title and description in docs/topics/topics.trec), over the name and
      description of each listing, and the --tfidf-n (default 10) best of each need are added, so that relevant
@@ -14,7 +14,7 @@ from the setup with nested documents (setup 2), through Solr's [subquery] transf
 solr_query.py), so the raters see the evidence of each listing next to it. The query of each topic is read from its
 query file, scripts/queries/<qid>.<setup>.json.
 
-Usage: python scripts/make_pool.py [--k 50] [--children 3] [--extra-runs "runs/tie/*.run"] [--extra-k 10]
+Usage: python scripts/evaluation/make_pool.py [--k 50] [--children 3] [--extra-runs "runs/tie/*.run"] [--extra-k 10]
                                    [--tfidf-depth 200] [--tfidf-n 10] [--exclude evaluation/pool.csv]
 With --exclude, the listings of earlier pools are left out, so the new pool has only what is still to judge (as for
 the runs of P2, make pool-p2).
@@ -25,7 +25,7 @@ file is named after the pool: --out evaluation/pool_m3.csv writes evaluation/poo
 
 Incremental pool, for new runs judged on top of the earlier judgements: --exclude leaves out the listings that are
 already in the given pools, so only the new ones are written, e.g.
-    python scripts/make_pool.py --setup configs/setup2.json --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
+    python scripts/evaluation/make_pool.py --setup configs/setup2.json --runs runs/dense.run runs/hybrid.run runs/p4_aspects.run \
         --extra-runs "runs/m3/*.run" --extra-k 10 --tfidf-n 0 --exclude evaluation/pool.csv evaluation/p2/pool.csv \
         --out evaluation/pool_m3.csv
 """
@@ -34,12 +34,17 @@ import csv
 import glob
 import json
 import re
+import sys
 import urllib.parse
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-from solr_query import child_params, content_words, query_path, with_synonyms, word_pattern
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.solr.solr_query import child_params, content_words, query_path, with_synonyms, word_pattern  # noqa: E402
 
 RATERS = ["rel_A", "rel_B", "rel_C", "rel_D"]
 FIELDS = ("id,name,neighbourhood_cleansed,price,accommodates,number_of_reviews,listing_url,description,amenities,"

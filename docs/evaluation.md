@@ -98,7 +98,7 @@ The repository contains four assessor files and an agreement output indicating t
 
 ### 4.1 Retrieval-run pooling
 
-The judgement pool is created by `scripts/make_pool.py` (`make pool`).
+The judgement pool is created by `scripts/evaluation/make_pool.py` (`make pool`).
 
 For each information need, the pool contains the unique listings found in the top 50 results of the main runs. The project can also include extra runs, such as runs from the `tie` ablation, using the `--extra-runs` argument. Listings are merged without duplication.
 
@@ -121,7 +121,7 @@ This expansion is semi-automatic and is used only to discover additional candida
 
 ## 5. Combining judgements and producing qrels
 
-The merge procedure is implemented in `scripts/merge_judgements.py` (`make qrels`).
+The merge procedure is implemented in `scripts/evaluation/merge_judgements.py` (`make qrels`).
 
 For each listing:
 - if only one assessor has judged it, that judgement is used;
@@ -144,7 +144,7 @@ The merge script reports missing assessments and unresolved ties. Therefore, a c
 
 ## 6. Inter-assessor agreement
 
-Agreement is calculated by `scripts/agreement.py` (`make agreement`).
+Agreement is calculated by `scripts/evaluation/agreement.py` (`make agreement`).
 
 ### 6.1 Fleiss' kappa
 
@@ -182,7 +182,7 @@ Optional pairwise analysis is supported by `make agreement ARGS="--pairs"`, whic
 
 ## 7. Evaluation metrics
 
-Metric implementation: `scripts/evaluate.py` (`make evaluate`).
+Metric implementation: `scripts/evaluation/evaluate.py` (`make evaluate`).
 
 The evaluation reads the TREC runs and qrels. Listings absent from qrels are treated as not relevant. The script also checks duplicate run rows, missing runs/needs, and relevant listings not retrieved by any run.
 
@@ -249,7 +249,7 @@ These are observations from the saved metrics; they are not proof of statistical
 
 ## 9. eDisMax `tie` ablation
 
-The project also explores the `tie` parameter in `scripts/tie_ablation.py` and documents it in `docs/tie-ablation.md`.
+The project also explores the `tie` parameter in `scripts/evaluation/tie_ablation.py` and documents it in `docs/tie-ablation.md`.
 
 ### 9.1 Experimental design
 
@@ -289,12 +289,12 @@ The document states that this decision should be confirmed against qrels by runn
 
 | Path | Role |
 |---|---|
-| `scripts/make_pool.py` | Builds the pooled candidate set and assessor sheet |
-| `scripts/judge.py` | Interactive relevance-judgement tool |
-| `scripts/merge_judgements.py` | Majority voting, conflicts, resolutions and qrels |
-| `scripts/agreement.py` | Fleiss' kappa and optional pairwise agreement |
-| `scripts/evaluate.py` | Retrieval metrics, PR curves, consistency checks and setup comparison |
-| `scripts/tie_ablation.py` | eDisMax tie-parameter experiment |
+| `scripts/evaluation/make_pool.py` | Builds the pooled candidate set and assessor sheet |
+| `scripts/evaluation/judge.py` | Interactive relevance-judgement tool |
+| `scripts/evaluation/merge_judgements.py` | Majority voting, conflicts, resolutions and qrels |
+| `scripts/evaluation/agreement.py` | Fleiss' kappa and optional pairwise agreement |
+| `scripts/evaluation/evaluate.py` | Retrieval metrics, PR curves, consistency checks and setup comparison |
+| `scripts/evaluation/tie_ablation.py` | eDisMax tie-parameter experiment |
 | `docs/relevance-criteria.md` | Human judgement guidelines for IN1–IN4 |
 | `docs/tie-ablation.md` | Experimental method, findings and tie decision |
 | `evaluation/pool.csv` | Pooled candidates with evidence and judgement columns |

@@ -14,8 +14,8 @@ turned into a vector (scripts/get_embeddings.py, with the model's query prefix) 
 as in tutorial 7. A setup whose query does not use the vectors (setup 2) never computes them. The filters are applied
 before the knn search, so topK counts only the listings that pass them.
 
-Usage: python scripts/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
-       python scripts/solr_query.py <query.json> --setup configs/setup2.json --children 3
+Usage: python scripts/solr/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
+       python scripts/solr/solr_query.py <query.json> --setup configs/setup2.json --children 3
        add --trec runs/setup1.run to also write a TREC run file
 """
 import argparse
@@ -27,6 +27,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 # Pseudo-field returned for each listing -> (doc_type of the children, key of their query in the setup config,
 # fields shown)
@@ -55,7 +59,7 @@ def content_words(text):
 def with_synonyms(words, langs):
     """The words plus their synonyms in the setup's synonym lists (SYNONYMS in solr_analysis.py), so that the evidence
     shown to a rater also has the reviews that match through a synonym ("elevator" -> also "lift")."""
-    from solr_analysis import SYNONYMS
+    from scripts.solr.solr_analysis import SYNONYMS
     out = list(words)
     for lang in langs:
         for group in SYNONYMS[lang]:
@@ -103,7 +107,7 @@ def vector_params(config, params, text):
     specs = [s for s in config.get("embeddings", []) if f"${s['param']}" in used]
     if not specs:
         return {}
-    from get_embeddings import query_vector  # loads torch, only for the setups that need it
+    from scripts.get_embeddings import query_vector  # loads torch, only for the setups that need it
     return {s["param"]: query_vector(text, s) for s in specs}
 
 

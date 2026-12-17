@@ -14,7 +14,7 @@ For each setup, need and tie value the script records:
     not relevant, and the MAP of each setup and tie value.
 A setup without the `tie` parameter in its query block is skipped.
 
-Usage: python scripts/tie_ablation.py [--ties 0 0.1 0.2 0.3 0.5 0.7 1] [--qrels evaluation/qrels.txt]
+Usage: python scripts/evaluation/tie_ablation.py [--ties 0 0.1 0.2 0.3 0.5 0.7 1] [--qrels evaluation/qrels.txt]
 Writes evaluation/tie_ablation.csv and prints a summary per setup and tie value.
 """
 import argparse
@@ -28,7 +28,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 QUERY_IDS = ["IN1", "IN2", "IN3", "IN4"]
 
 

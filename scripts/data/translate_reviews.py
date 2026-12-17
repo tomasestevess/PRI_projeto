@@ -4,7 +4,7 @@ Runs on the CPU with CTranslate2 and the Argos Translate models, downloaded to d
 Writes data/processed/reviews_en.jsonl, one {"id", "text"} per review. It takes hours: if it is
 interrupted, run it again and it resumes.
 
-Usage: python scripts/translate_reviews.py [--langs fr pt] [--limit N]
+Usage: python scripts/data/translate_reviews.py [--langs fr pt] [--limit N]
 """
 import argparse
 import csv

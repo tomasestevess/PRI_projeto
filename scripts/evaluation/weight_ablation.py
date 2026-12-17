@@ -10,7 +10,7 @@ Metrics come from trec_eval (trec_metrics in evaluate.py) on the same qrels for 
                  difference between them may come from missing judgements
   judged50       share of the top 50 with a judgement
 
-Usage: python scripts/weight_ablation.py [--reviews 0 0.25 0.5 1 1.5 2 3] [--pois 0 0.15 0.3 0.6] [--qrels evaluation/qrels.txt]
+Usage: python scripts/evaluation/weight_ablation.py [--reviews 0 0.25 0.5 1 1.5 2 3] [--pois 0 0.15 0.3 0.6] [--qrels evaluation/qrels.txt]
 Writes evaluation/weight_ablation.csv (one row per combination and need, plus "all" = mean over the needs) and
 runs/weights/*.run. Prints the MAP of each combination and the top-50 listings that have no judgement.
 """
@@ -18,11 +18,16 @@ import argparse
 import csv
 import json
 import statistics
+import sys
 from pathlib import Path
 
-import evaluate
-from solr_query import run
-from tie_ablation import QUERY_IDS, ROOT
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.evaluation import evaluate  # noqa: E402
+from scripts.evaluation.tie_ablation import QUERY_IDS  # noqa: E402
+from scripts.solr.solr_query import run  # noqa: E402
 
 # The end of each scored part of the setup's q, up to its weight
 PARTS = {"reviews": 'v=$review_q}"^', "pois": 'v=$poi_q}"^'}

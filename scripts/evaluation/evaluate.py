@@ -27,7 +27,7 @@ The comparison is every run against the baseline (--baseline, default the first 
 P@k, nDCG@k and AP, and how many needs each system wins, ties or loses on AP. A difference of at most --tie (0.01,
 the rule used to keep a component) is a tie. With 4 needs this is descriptive, not a significance test.
 
-Usage: python scripts/evaluate.py [--qrels evaluation/qrels.txt] [--runs runs/setup1.run runs/setup2.run]
+Usage: python scripts/evaluation/evaluate.py [--qrels evaluation/qrels.txt] [--runs runs/setup1.run runs/setup2.run]
                                   [--baseline setup2] [--cut 200] [--ks 10 20 50] [--latex] [--out evaluation]
        M3:   --runs runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/setup2_aspects.run
              --baseline setup2 --out evaluation/m3

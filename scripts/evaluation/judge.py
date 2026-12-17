@@ -4,13 +4,13 @@ By default each pooled listing needs a single decision, and any rater can judge 
 listings that no rater has judged yet (it reads every evaluation/judgements_*.csv, so pull the others' files first),
 one at a time, need by need, in a random order that is fixed per rater. To split the work, give each rater different
 needs with --qids. With --independent every rater judges every listing, ignoring the other raters' files (never open
-them before you finish), so that the agreement between raters can be measured (scripts/agreement.py).
+them before you finish), so that the agreement between raters can be measured (scripts/evaluation/agreement.py).
 The screen shows the relevance criteria of the need and, for the listing, what evaluation/pool.csv has:
 name, area, price, capacity, link, and the reviews and POIs with words of the query (best first). It never shows which setup
 returned the listing or at which rank.
 
 Answers are saved after each one in evaluation/judgements_<rater>.csv (qid, docid, rel, note, time), so the rater
-can stop and continue later. scripts/merge_judgements.py then writes the qrels.
+can stop and continue later. scripts/evaluation/merge_judgements.py then writes the qrels.
 
 Commands (type and press Enter):
   1 / 0       relevant / not relevant
@@ -23,9 +23,9 @@ Commands (type and press Enter):
   b           back to the previous listing      s   skip for now
   h           help                              q   quit (answers are already saved)
 
-Usage: python scripts/judge.py --rater A [--qids IN1 IN3] [--pool evaluation/pool.csv]   (default: every need)
-       python scripts/judge.py --rater B --independent   (judge every listing, even those judged by other raters)
-       python scripts/judge.py --rater A --recheck     (go again through this rater's 0 answers)
+Usage: python scripts/evaluation/judge.py --rater A [--qids IN1 IN3] [--pool evaluation/pool.csv]   (default: every need)
+       python scripts/evaluation/judge.py --rater B --independent   (judge every listing, even those judged by other raters)
+       python scripts/evaluation/judge.py --rater A --recheck     (go again through this rater's 0 answers)
 """
 import argparse
 import csv
@@ -42,9 +42,9 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from solr_query import EVIDENCE, content_words, query_path, with_synonyms, word_pattern  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.solr.solr_query import EVIDENCE, content_words, query_path, with_synonyms, word_pattern  # noqa: E402
 FIELDS = ["qid", "docid", "rel", "note", "time"]
 
 

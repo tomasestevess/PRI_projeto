@@ -28,12 +28,12 @@ import sys
 import time
 from pathlib import Path
 
-from get_embeddings import query_vector
-from hybrid import rrf
-from m3_runs import aspects_variant, load, read_queries
-from solr_query import run, vector_params
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.get_embeddings import query_vector  # noqa: E402
+from scripts.hybrid import rrf  # noqa: E402
+from scripts.m3_runs import aspects_variant, load, read_queries  # noqa: E402
+from scripts.solr.solr_query import run, vector_params  # noqa: E402
 K, DEPTH = 60, 100  # as scripts/hybrid.py
 LIMIT = 1000
 

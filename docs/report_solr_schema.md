@@ -1,6 +1,6 @@
 # Document model, schema and linguistic analysis
 
-> **Update (M2):** query-time synonyms are left for M3. `configs/setup2.json` no longer lists them, so neither setup uses synonyms. The synonym lists below stay in `scripts/solr_analysis.py` for M3, and the observations in sections 4 and 5 that depend on them (e.g. apartamento = flat) were made before this change. The two example queries used in sections 2, 4, 5 and 6 (`apartments_ribeira.json`, `rural_quiet.json`) were later removed from the repository; their results are kept here only as a record.
+> **Update (M2):** query-time synonyms are left for M3. `configs/setup2.json` no longer lists them, so neither setup uses synonyms. The synonym lists below stay in `scripts/solr/solr_analysis.py` for M3, and the observations in sections 4 and 5 that depend on them (e.g. apartamento = flat) were made before this change. The two example queries used in sections 2, 4, 5 and 6 (`apartments_ribeira.json`, `rural_quiet.json`) were later removed from the repository; their results are kept here only as a record.
 
 ## 1. Document model
 
@@ -22,7 +22,7 @@ hands the score to the parent.
 ## 2. Schema
 
 The schema is explicit: the `_default` configset's schemaless guessing is switched off
-(`update.autoCreateFields=false`) and every field is declared by `scripts/solr_index.py` from the `schema`
+(`update.autoCreateFields=false`) and every field is declared by `scripts/solr/solr_index.py` from the `schema`
 block of the setup file (`configs/setup1.json`, `configs/setup2.json`). Setup 1 declares 48 fields, setup 2
 declares 58.
 
@@ -61,7 +61,7 @@ documents file for 2.25 MB of distinct articles) and is never shown.
 
 ## 3. Linguistic analysis
 
-Types are defined in `scripts/solr_analysis.py` and selected in the `analysis` block of each setup file.
+Types are defined in `scripts/solr/solr_analysis.py` and selected in the `analysis` block of each setup file.
 
 ### 3.1 What the data says (M1 EDA)
 
@@ -172,5 +172,5 @@ Moments - Apartamento com Elevador").
 make solr-up      # docker compose: cores airbnb_s1 and airbnb_s2
 make translate    # optional, about 10 hours: English text of the fr, pt, es, de, it, nl reviews
 make index        # both setups; ARGS="--limit 3000" indexes only the first 3,000 listings
-python scripts/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
+python scripts/solr/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
 ```

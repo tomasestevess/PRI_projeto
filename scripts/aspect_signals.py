@@ -31,9 +31,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from translate_reviews import load_translations
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.data.translate_reviews import load_translations  # noqa: E402
+
 DATA = ROOT / "data" / "processed"
 
 

@@ -1,0 +1,7 @@
+run,variant,in4_ap,delta_in4_ap_vs_baseline,map,delta_map_vs_baseline,top50_audit_negated_in4,top50_audit_negated_desc_in4,top50_audit_negated_reviews_in4,top50_rule_negated_in4,median_solr_ms,median_rerank_ms,median_total_ms,map_gain_above_threshold
+p1-baseline,baseline,0.3399,0.0,0.4785,0.0,20,17,15,19,32628.28,133.95,32902.28,0
+p1-amenity,amenity,0.4307,0.0908,0.5012,0.0227,15,11,11,14,38133.79,144.04,38252.21,1
+p1-rules-desc,rules-desc,0.4581,0.1182,0.5081,0.0296,14,10,10,12,62431.12,141.57,62596.81,1
+p1-rules,rules,0.4559,0.116,0.5075,0.029,13,10,9,11,32354.3,80.95,32452.35,1
+p1-xenc,xenc,0.4391,0.0992,0.5858,0.1073,15,10,12,14,47089.76,32695.93,73820.58,1
+p1-all,all,0.5236,0.1837,0.5403,0.0618,13,9,9,10,58160.83,33500.83,85801.14,1

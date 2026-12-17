@@ -14,8 +14,8 @@ Two optional blocks of a setup add fields to each listing:
 The schema that is applied is also written to configs/schema_<setup>.json, in the Schema API format
 (add-field-type, add-field), so the repository always has the exact schema of each core.
 
-Usage: python scripts/solr_index.py --setup configs/setup2.json [--solr http://127.0.0.1:8983/solr]
-                                    [--batch 200] [--limit N] [--reset] [--schema-only]
+Usage: python scripts/solr/solr_index.py --setup configs/setup2.json [--solr http://127.0.0.1:8983/solr]
+                                         [--batch 200] [--limit N] [--reset] [--schema-only]
 """
 import argparse
 import csv
@@ -29,13 +29,14 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # data_processing.py sits at the repo root
-import data_processing as dp
-from solr_analysis import define_analysis, field_types
-from translate_reviews import load_translations
-import translate_wikipedia
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))  # data_processing.py sits at the repo root
+import data_processing as dp  # noqa: E402
+from scripts.data.translate_reviews import load_translations  # noqa: E402
+from scripts.p1.elevator_scoring import score_listing  # noqa: E402
+from scripts.solr.solr_analysis import define_analysis, field_types  # noqa: E402
+from scripts import translate_wikipedia  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 DOCS = "data/processed/documents.jsonl"
 
 # Redundant or without value for search. Dropped before indexing, and removed from the schema if left over.
@@ -239,6 +240,13 @@ def nest(doc, config, translations, wiki_en=None):
             if wiki_en and wiki_en.get(p.get("wikipedia_url")):
                 p["wikipedia_text_en"] = wiki_en[p["wikipedia_url"]]
         doc["pois"] = [clean(p, dates) for p in pois]
+    if config["setup"] == "setup2":
+        # Review dicts carry their ISO date, so score_listing applies recency precedence.
+        doc.update(score_listing(
+            doc.get("description", ""),
+            doc.get("reviews", []),
+            doc.get("amenities", []),
+        ))
 
 
 def main():

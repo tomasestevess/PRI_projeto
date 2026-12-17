@@ -1,0 +1,3 @@
+# Optional P1 cross-encoder variants (--variant xenc / --variant all).
+# Install with: python -m pip install -r scripts/requirements-p1.txt
+sentence-transformers>=3.0

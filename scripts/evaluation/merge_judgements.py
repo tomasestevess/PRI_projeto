@@ -1,6 +1,6 @@
-"""Merges the judgements of every rater (scripts/judge.py) into the qrels: one decision per pooled listing.
+"""Merges the judgements of every rater (scripts/evaluation/judge.py) into the qrels: one decision per pooled listing.
 
-A listing judged by one rater gets that decision. A listing judged by several raters (scripts/judge.py --independent)
+A listing judged by one rater gets that decision. A listing judged by several raters (scripts/evaluation/judge.py --independent)
 gets the majority decision, and the cases where the raters did not all agree are listed in evaluation/conflicts.csv.
 A tie (for example 2 against 2) is not decided by the script: it is kept as 0, like a "?", until the raters agree on it
 and write the decision in evaluation/resolutions.csv, with columns qid, docid, final, note. A decision in that file
@@ -9,7 +9,7 @@ overrules the majority. A "?" was saved as 0, so it counts as not relevant.
 Writes evaluation/qrels.txt (TREC: qid 0 docid rel) and says how many pooled listings are still to judge, how many
 have fewer judgements than the number of rater files, and how many ties are still to resolve.
 
-Usage: python scripts/merge_judgements.py [--pool evaluation/pool.csv [evaluation/p2/pool.csv evaluation/pool_m3.csv ...]]
+Usage: python scripts/evaluation/merge_judgements.py [--pool evaluation/pool.csv [evaluation/p2/pool.csv evaluation/pool_m3.csv ...]]
 Several pools are merged (the pool of M2 and the incremental pools of P2 and M3); a pool file that does not exist is
 skipped.
 """

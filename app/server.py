@@ -38,7 +38,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from hybrid import rrf  # noqa: E402
 from m3_runs import aspects_variant  # noqa: E402
 from query_aspects import detect, load_aspects  # noqa: E402
-from solr_query import GENERIC, content_words, run, vector_params  # noqa: E402
+from solr.solr_query import GENERIC, content_words, run, vector_params  # noqa: E402
 
 SOLR = "http://127.0.0.1:8983/solr"
 BASELINE = "setup2"  # the M2 system that the others are compared with

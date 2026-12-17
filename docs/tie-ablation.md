@@ -1,6 +1,6 @@
 # Ablation study of the eDisMax `tie`
 
-`make runs` (`scripts/tie_ablation.py`) runs the four information needs on both setups with
+`make tie-ablation` (`scripts/evaluation/tie_ablation.py`) runs the four information needs on both setups with
 `tie` = 0, 0.1, 0.2, 0.3, 0.5, 0.7 and 1. Results: `evaluation/tie_ablation.csv` and `runs/tie/*.run`.
 
 ## What `tie` does here

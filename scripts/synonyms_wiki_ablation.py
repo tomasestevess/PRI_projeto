@@ -30,12 +30,15 @@ import copy
 import csv
 import json
 import statistics
+import sys
 from pathlib import Path
 
-import evaluate
-from solr_analysis import define_analysis
-from solr_query import run
-from tie_ablation import QUERY_IDS, ROOT
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scripts.evaluation import evaluate  # noqa: E402
+from scripts.solr.solr_analysis import define_analysis  # noqa: E402
+from scripts.solr.solr_query import run  # noqa: E402
+from scripts.evaluation.tie_ablation import QUERY_IDS  # noqa: E402
 
 POI_TEXT = "{{!edismax qf='poi_name^2 wikipedia_title^2 {fields}' tie=0.1 v=$user_q}}"
 WIKI = {"pt": "wikipedia_text", "en": "wikipedia_text_en", "both": "wikipedia_text wikipedia_text_en"}

@@ -38,6 +38,8 @@ For a quick test: `make index ARGS="--limit 500"`. `make index ARGS="--schema-on
 
 **make app**: starts Solr if needed and the search interface at http://127.0.0.1:5000 (see [Search interface](#search-interface)). Run `make index` first; another port: `make app ARGS="--port 5001"`.
 
+**P1 negation experiment**: setup 2 indexes elevator amenity and polarity signals (with newest-review precedence), and `scripts/p1/p1_experiment.py` writes baseline, amenity, rules, and optional cross-encoder TREC runs. Reindex setup 2 after changing the scoring or schema. The commands (`make p1-test`, `make p1`, `make p1-xenc`, `make p1-pool`, `make p1-evaluate`), optional model dependency, independent top-50 audit and evaluation steps are in [docs/p1-negation.md](docs/p1-negation.md); the evaluation methodology and results are in [docs/p1-evaluation.md](docs/p1-evaluation.md).
+
 ### P2: synonyms and Wikipedia in English
 
 Setup 3 (`configs/setup3.json`, core `airbnb_s3`) is setup 2 plus English synonyms applied to the query ("lift" also finds "elevator") and the Wikipedia articles translated from Portuguese to English, indexed in `wikipedia_text_en` next to the Portuguese `wikipedia_text`. Method and results: [docs/p2-synonyms-wiki.md](docs/p2-synonyms-wiki.md).
@@ -83,25 +85,25 @@ make evaluate
 
 With `SET=test` it writes only the systems compared on the test queries: setup 2, dense, hybrid and p4_aspects (`runs/test/`).
 
-**make pool**: builds the pool to judge from the runs of `make runs` (`scripts/make_pool.py`). With `SET=in`, `evaluation/pool_m3.csv`: the top 50 of every M3 system and variant that is not in the M2 pool yet. With `SET=test`, `evaluation/test/pool.csv`: the top 10 of each system. Each row shows the evidence a rater needs: the sentences of the description and the amenities with words of the query; the listing's number of reviews and its 3 reviews and 3 POIs with words of the query, best match first (Solr `[subquery]` on setup 2, with stop words and words such as "apartment" removed, any word enough, and only reviews that really contain one, so the evidence is not hidden by the setup's stricter minimum match); and, for IN1 and IN2, the POIs that meet the need's POI condition of the setup 2 query, nearest first; one relevance column per rater, `final` and `notes`. Which run added each listing is only in `<pool>_sources.csv`, so the raters stay blind.
+**make pool**: builds the pool to judge from the runs of `make runs` (`scripts/evaluation/make_pool.py`). With `SET=in`, `evaluation/pool_m3.csv`: the top 50 of every M3 system and variant that is not in the M2 pool yet. With `SET=test`, `evaluation/test/pool.csv`: the top 10 of each system. Each row shows the evidence a rater needs: the sentences of the description and the amenities with words of the query; the listing's number of reviews and its 3 reviews and 3 POIs with words of the query, best match first (Solr `[subquery]` on setup 2, with stop words and words such as "apartment" removed, any word enough, and only reviews that really contain one, so the evidence is not hidden by the setup's stricter minimum match); and, for IN1 and IN2, the POIs that meet the need's POI condition of the setup 2 query, nearest first; one relevance column per rater, `final` and `notes`. Which run added each listing is only in `<pool>_sources.csv`, so the raters stay blind.
 
-The M2 pool, `evaluation/pool.csv`, is judged and closed, and `make pool` never writes it. It was built from the top 50 of setups 1 and 2 and of each tie variant, plus 10 listings per need chosen by tf-idf (topic against name and description) among the results ranked 51 to 200: `python scripts/make_pool.py --extra-runs "runs/tie/*.run"`.
+The M2 pool, `evaluation/pool.csv`, is judged and closed, and `make pool` never writes it. It was built from the top 50 of setups 1 and 2 and of each tie variant, plus 10 listings per need chosen by tf-idf (topic against name and description) among the results ranked 51 to 200: `python scripts/evaluation/make_pool.py --extra-runs "runs/tie/*.run"`.
 
-**make judge RATER=A**: judges the pool of the set in the terminal, one listing at a time, in a random order fixed per rater. It shows the criteria of the need and the evidence of the listing, never the setup or rank; `r`, `m` and `f <words>` fetch more reviews from Solr, `o` opens the listing page. Answers (1, 0, or ? saved as 0 with a note) go to `evaluation/judgements_<rater>.csv` (`evaluation/test/` with `SET=test`) after each one, so it can be stopped and resumed. The words of the query are highlighted in the reviews and POIs shown. `ARGS="--qids IN1"` limits it to some needs and `ARGS="--recheck"` goes again through the rater's own 0 answers. Every rater judges every listing and the script does not read the other raters' files (`--independent`), so the judgements are independent and the agreement can be measured. Do not open the other judgement files before you finish, and do not talk to the other raters about the listings (see [docs/relevance-criteria.md](docs/relevance-criteria.md)). To split the work instead, with one decision per listing, run `scripts/judge.py` without `--independent`: listings already judged by another rater are skipped.
+**make judge RATER=A**: judges the pool of the set in the terminal, one listing at a time, in a random order fixed per rater. It shows the criteria of the need and the evidence of the listing, never the setup or rank; `r`, `m` and `f <words>` fetch more reviews from Solr, `o` opens the listing page. Answers (1, 0, or ? saved as 0 with a note) go to `evaluation/judgements_<rater>.csv` (`evaluation/test/` with `SET=test`) after each one, so it can be stopped and resumed. The words of the query are highlighted in the reviews and POIs shown. `ARGS="--qids IN1"` limits it to some needs and `ARGS="--recheck"` goes again through the rater's own 0 answers. Every rater judges every listing and the script does not read the other raters' files (`--independent`), so the judgements are independent and the agreement can be measured. Do not open the other judgement files before you finish, and do not talk to the other raters about the listings (see [docs/relevance-criteria.md](docs/relevance-criteria.md)). To split the work instead, with one decision per listing, run `scripts/evaluation/judge.py` without `--independent`: listings already judged by another rater are skipped.
 
 **make qrels** merges every rater's file into `evaluation/qrels.txt` (`evaluation/test/qrels.txt` with `SET=test`; TREC format, `qid 0 docid rel`) and says how many listings are still to judge per need. With `SET=in` it merges the M2, P2 and M3 pools, so every run is evaluated with the same qrels. A listing judged by one rater gets that rater's decision. A listing judged by several raters gets the majority decision. Every listing on which the raters did not all agree is listed in `conflicts.csv` (the answer of each rater, the decision kept and how it was reached). A tie (for example 2 against 2) is kept as 0, like a "?", until the raters agree on it and write the decision in `resolutions.csv` (columns `qid,docid,final,note`); a decision in that file overrules the majority. Run `make qrels` again after editing `resolutions.csv`.
 
-**make agreement**: the agreement among all the raters per need and overall (`scripts/agreement.py`, `agreement.csv`), on the pool of the set (`ARGS="--pool evaluation/pool.csv"` for the M2 pool). As every rater judges every listing, it is measured among all of them at once with Fleiss' kappa, which corrects the observed agreement for the agreement expected by chance. For each need, and for all the needs together (`ALL`), it gives the number of listings judged by every rater, the share of them on which every rater gave the same answer (`all_agree`), the mean share of pairs of raters that agree (`observed_agreement`) and Fleiss' kappa. It needs the judgements of at least two raters; a listing that any rater has not judged yet is left out. Kappa is `nan` when all the answers of a need are the same. `ARGS="--pairs"` also writes the percent agreement and Cohen's kappa of every pair of raters (`agreement_pairs.csv`), to see if one rater is far from the others.
+**make agreement**: the agreement among all the raters per need and overall (`scripts/evaluation/agreement.py`, `agreement.csv`), on the pool of the set (`ARGS="--pool evaluation/pool.csv"` for the M2 pool). As every rater judges every listing, it is measured among all of them at once with Fleiss' kappa, which corrects the observed agreement for the agreement expected by chance. For each need, and for all the needs together (`ALL`), it gives the number of listings judged by every rater, the share of them on which every rater gave the same answer (`all_agree`), the mean share of pairs of raters that agree (`observed_agreement`) and Fleiss' kappa. It needs the judgements of at least two raters; a listing that any rater has not judged yet is left out. Kappa is `nan` when all the answers of a need are the same. `ARGS="--pairs"` also writes the percent agreement and Cohen's kappa of every pair of raters (`agreement_pairs.csv`), to see if one rater is far from the others.
 
 **make evaluate**: evaluates the runs against the qrels with trec_eval, through pytrec_eval (`pip install pytrec_eval-terrier`; listings not in the qrels count as not relevant). The AUC is computed by the script, and every value is checked against an independent implementation. With `SET=in`:
 
-- `evaluation/metrics.csv` and `evaluation/figures/` are the metrics of M2 (setups 1 and 2: P@50, AP, MAP, the 11-point interpolated precision-recall curve and its area, AUC). They are frozen with their qrels, `evaluation/qrels_m2.txt` (the M2 pool only), and are not rewritten: `python scripts/evaluate.py --qrels evaluation/qrels_m2.txt` gives them again. `evaluation/m3/qrels_change.csv` has setups 1 and 2 on both qrels: with the P2 and M3 pools there are 415 relevant listings instead of 291, so the MAP of the same runs goes down (setup 2: 0.428 to 0.356) while P@k barely moves;
+- `evaluation/metrics.csv` and `evaluation/figures/` are the metrics of M2 (setups 1 and 2: P@50, AP, MAP, the 11-point interpolated precision-recall curve and its area, AUC). They are frozen with their qrels, `evaluation/qrels_m2.txt` (the M2 pool only), and are not rewritten: `python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt` gives them again. `evaluation/m3/qrels_change.csv` has setups 1 and 2 on both qrels: with the P2 and M3 pools there are 415 relevant listings instead of 291, so the MAP of the same runs goes down (setup 2: 0.428 to 0.356) while P@k barely moves;
 - the same metrics for M3, every run against setup 2 with wins, ties (|ΔAP| ≤ 0.01) and losses per need: the setups of the report (setup 1, setup 2, dense, hybrid, p4_aspects) in `evaluation/m3/`, the same cut to the first 200 listings of each run in `evaluation/m3_cut200/` (the RRF runs have at most 200), and the ablation runs in `evaluation/m3_p4/` (the aspect signal), `evaluation/m3_p4_alt/` (the aspect words, the rating, weight 1.5 on the reviews), `evaluation/m3_fusion/` (MiniLM, re-ranking, min-max) and `evaluation/m3_rrf/` (k and depth, against hybrid).
 
-With `SET=test`: P@10 of every system and its wins, ties and losses per query against setup 2 (`evaluation/test/`). `scripts/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
+With `SET=test`: P@10 of every system and its wins, ties and losses per query against setup 2 (`evaluation/test/`). `scripts/evaluation/evaluate.py` takes any runs (`--runs`, `--baseline`, `--cut`, `--ks`, `--out`) and ranks each one by its rank column.
 
 ## Search interface
-A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid and P4 aspetos (`p4_aspects`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
+A page with the results as cards and on a map (`app/static/`, plain HTML and JavaScript with Leaflet, no build step), served by a small Flask server (`app/server.py`) that queries Solr through `run()` of `scripts/solr/solr_query.py`. The page offers the setups of the report: setup 1 and setup 2 (M2), dense, hybrid and P4 aspetos (`p4_aspects`), so it shows the same systems as the evaluation: the buttons IN1 to IN4 fill the form with each information need and give the same rankings as the run of each system in `runs/`. When the query asks for an aspect, the page names it and shows the aspect signal of each listing; an open listing also lists its most similar listings by the dense vector. The map tiles and the listing photos need an internet connection.
 
 - The first 20 results have a card and a pin with the price; the others, up to 1000, are small dots on the map. The server sends them in a second request, as they take longer.
 - Each card shows the review and the POI that best match the query, through the same child queries that count for the score. Setup 1 has neither, so it shows the description.
@@ -112,46 +114,61 @@ A page with the results as cards and on a map (`app/static/`, plain HTML and Jav
 
 ## Structure
 ```
-Makefile                        data pipeline (make collect downloads the raw data)
-scripts/osm_query.overpass.in   Overpass query, @BBOX@ is replaced by each city's bounding box
-scripts/fetch_wikipedia.py      fetches Wikipedia articles
-data_processing.py              cleans the raw data and builds the documents (make process)
-scripts/translate_reviews.py    translates the reviews to English (make translate)
-scripts/translate_wikipedia.py  translates the Wikipedia articles to English (make translate-wikipedia)
+Makefile                        data pipeline and evaluation targets
 docker-compose.yml              Solr container (make solr-up, make solr-down)
-scripts/solr_index.py           defines the Solr schema and indexes the documents (make index)
-scripts/solr_analysis.py        Solr text analysis and synonyms
-scripts/solr_query.py           runs a query file on one or more setups
-scripts/check_queries.py        validates the topics, the query files and the run files (make runs)
-scripts/tie_ablation.py         ablation of the eDisMax tie (make runs)
-scripts/make_pool.py            builds the evaluation pools (make pool)
-scripts/judge.py                interactive relevance judgement of the pool (make judge)
-scripts/merge_judgements.py     merges the raters' judgements into the qrels (make qrels)
-scripts/agreement.py            agreement among the raters (make agreement)
-scripts/evaluate.py             P@50, AP, MAP, P@10 and precision-recall curves (make evaluate)
-scripts/qrels_change.py         M2 setups on the M2 qrels and on the current ones (make evaluate)
-scripts/get_embeddings.py       vectors of the listings, e5 and MiniLM (make index)
-scripts/aspect_signals.py       aspect signals of P4 from the reviews (make index)
-scripts/query_aspects.py        aspects that a query asks for (P4)
-scripts/m3_runs.py              runs of the M3 variants computed in Solr and their latency (make runs)
-scripts/synonyms_wiki_ablation.py  P2: synonyms and Wikipedia pt/en on setup 3 (make p2)
-scripts/hybrid.py               hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make runs)
-scripts/latency.py              median latency of the systems over 10 repetitions (make runs)
-scripts/queries/test/           test queries of M3 (not INs; SET=test)
-scripts/knn_recall.py           HNSW search against the exact one, on the development queries
-scripts/embedding_quality.py    angle between the query and the relevant and non-relevant listings
-scripts/queries/dev/            development queries: only for settings that do not depend on relevance
-evaluation/pool_m3.csv          incremental pool of M3: new listings of every new system and variant (make pool)
+data_processing.py              cleans the raw data and builds the documents (make process)
+scripts/
+  data/                         data collection and translation
+    osm_query.overpass.in       Overpass query, @BBOX@ is replaced by each city's bounding box
+    fetch_wikipedia.py          fetches Wikipedia articles
+    translate_reviews.py        translates the reviews to English (make translate)
+  solr/                         Solr schema, indexing, querying and validation
+    solr_analysis.py            Solr text analysis and synonyms
+    solr_index.py               defines the Solr schema and indexes the documents (make index)
+    solr_query.py               runs a query file on one or more setups
+    check_queries.py            validates topics, query files and run files (make runs)
+  evaluation/                   pooling, judging and evaluation
+    make_pool.py                builds the evaluation pools (make pool)
+    judge.py                    interactive relevance judgement of the pool (make judge)
+    merge_judgements.py         merges the raters' judgements into the qrels (make qrels)
+    agreement.py                agreement among the raters (make agreement)
+    evaluate.py                 P@50, AP, MAP, nDCG and precision-recall curves (make evaluate)
+    tie_ablation.py             ablation of the eDisMax tie (make runs)
+    weight_ablation.py          ablation of the reviews/POIs query weights
+  p1/                           P1 elevator negation experiment
+    elevator_scoring.py         rule-based negation/resolution scores (recency-aware reviews)
+    negation_audit.py           independent surface audit of negated mentions at top 50
+    p1_experiment.py            amenity, rules and cross-encoder reranking variants
+    p1_report.py                P1 ablation summary (IN4 AP, MAP, audit counts, latency)
+    test_p1.py                  P1 unit tests (make p1-test)
+  queries/                      query JSON files and reusable templates (INs, test and dev queries)
+  aspect_signals.py             aspect signals of P4 from the reviews (make index)
+  embedding_quality.py          angle between the query and the relevant and non-relevant listings
+  get_embeddings.py             vectors of the listings, e5 and MiniLM (make index)
+  hybrid.py                     hybrid runs by RRF: hybrid, p4_aspects and the ablation of k (make runs)
+  knn_recall.py                 HNSW search against the exact one, on the development queries
+  latency.py                    median latency of the systems over 10 repetitions (make runs)
+  m3_runs.py                    runs of the M3 variants computed in Solr and their latency (make runs)
+  qrels_change.py               M2 setups on the M2 qrels and on the current ones (make evaluate)
+  query_aspects.py              aspects that a query asks for (P4)
+  synonyms_wiki_ablation.py     P2: synonyms and Wikipedia pt/en on setup 3 (make p2)
+  translate_wikipedia.py        translates the Wikipedia articles to English (make translate-wikipedia)
+  requirements.txt              Python dependencies for the main pipeline
+  requirements-p1.txt           optional sentence-transformers dependency for cross-encoder variants
 app/                            search interface: Flask server and static page (make app)
 configs/                        one file per Solr setup (schema, analyzers, qf/pf) and the generated
                                 Solr schema of each (schema_<setup>.json)
 docs/query-format.md            query JSON format, common filters and block-join templates
+docs/p1-negation.md             P1 indexing, reranking and evaluation workflow
+docs/p1-evaluation.md           P1 evaluation methodology and results
+docs/p2-synonyms-wiki.md        P2 setup 3 synonyms and English Wikipedia: method and results
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
+docs/test-relevance-criteria.md relevance criteria of the test queries of M3
 docs/tie-ablation.md            ablation of the eDisMax tie
 docs/m3-hybrid-p4.md            M3: dense, hybrid and P4, the origin of each number and the results
-evaluation/                     pool, judgements of each rater, qrels, conflicts, agreement and metrics
 docs/report_solr_schema.md      report section: document model, schema, language analysis, setups
+evaluation/                     pool, judgements of each rater, qrels, conflicts, agreement and metrics
 data/raw/                       raw data
 data/processed/                 processed data
 ```
@@ -213,9 +230,9 @@ The documents are indexed in three comparable setups, each defined by one versio
 
 ```
 make index                                       # every setup; ARGS="--limit N" for a sample
-python scripts/solr_index.py --setup configs/setup2.json --reset     # one setup
-python scripts/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
-python scripts/solr_query.py <query.json> --setup configs/setup2.json --children 3   # also the 3 best matching reviews and POIs of each listing ([subquery])
+python scripts/solr/solr_index.py --setup configs/setup2.json --reset     # one setup
+python scripts/solr/solr_query.py <query.json> --setup configs/setup1.json configs/setup2.json
+python scripts/solr/solr_query.py <query.json> --setup configs/setup2.json --children 3   # also the 3 best matching reviews and POIs of each listing ([subquery])
 ```
 
 The TREC topic and relevance formats are documented in [docs/topics/topics.trec](docs/topics/topics.trec) and [docs/relevance-criteria.md](docs/relevance-criteria.md). Query files in `scripts/queries/` use one JSON per topic and setup (`inN.setupM.json`); paired files share the same query text and result fields, while filters can differ because setup 1 has no nested reviews or POIs. The JSON format, common filters and reusable block-join templates are in [docs/query-format.md](docs/query-format.md).

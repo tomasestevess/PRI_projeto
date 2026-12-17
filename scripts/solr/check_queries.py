@@ -5,7 +5,7 @@ docs/test-relevance-criteria.md) must have the same text as their topic in both 
 and only the filters that the text states (doc_type, city, accommodates): no POI filter written by hand.
 Run files under runs/test/ are checked against the test queries, the others against IN1-IN4.
 
-Usage: python scripts/check_queries.py [--runs runs/setup1.run runs/setup2.run runs/test/setup2.run]
+Usage: python scripts/solr/check_queries.py [--runs runs/setup1.run runs/setup2.run runs/test/setup2.run]
 """
 import argparse
 import json
@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 KEYS = {"description", "query", "filter", "fields", "limit"}
 IN_SCOPE = ["IN1", "IN2", "IN3", "IN4"]
 errors = []

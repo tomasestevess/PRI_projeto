@@ -1,4 +1,4 @@
-"""Agreement among all the raters (scripts/judge.py --independent), per information need and overall.
+"""Agreement among all the raters (scripts/evaluation/judge.py --independent), per information need and overall.
 
 Every rater judged every listing, so the agreement is measured among all of them at once, with Fleiss' kappa (the
 generalisation of Cohen's kappa to more than two raters), which corrects the observed agreement for the agreement
@@ -12,7 +12,7 @@ Kappa is nan when all the answers of a need are the same, as then chance agreeme
 are counted. With --pairs it also writes the agreement of every pair of raters (percent agreement and Cohen's
 kappa), which shows if one rater is far from the others.
 
-Usage: python scripts/agreement.py [--pool evaluation/pool.csv] [--dir evaluation] [--pairs]
+Usage: python scripts/evaluation/agreement.py [--pool evaluation/pool.csv] [--dir evaluation] [--pairs]
 Writes evaluation/agreement.csv (and evaluation/agreement_pairs.csv with --pairs) and prints the table.
 """
 import argparse

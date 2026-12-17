@@ -62,7 +62,7 @@ review children and `$poi_q` must match POI children. The existing definitions a
 | POIs | `{!parent which=$parents score=max v=$poi_q}` | `q={!edismax qf='poi_name^2 wikipedia_title^2' v=$user_q}`, `fq=doc_type:poi`, `fq={!child of=$parents v='<listing filters>'}` |
 
 Runnable examples of the four cases are in `scripts/queries/templates/`
-(`python scripts/solr_query.py scripts/queries/templates/review_child.setup2.json --setup configs/setup2.json`).
+(`python scripts/solr/solr_query.py scripts/queries/templates/review_child.setup2.json --setup configs/setup2.json`).
 `{!child of=$parents v=...}` returns the children of the parents that match `v`, so `v` must match listings,
 not reviews or POIs. To rank or restrict the children by their own text, put that in `q` or in a separate `fq`.
 

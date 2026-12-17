@@ -1,5 +1,5 @@
 # Fetch the Wikipedia articles for OSM POIs
-# Usage: python scripts/fetch_wikipedia.py --raw data/raw
+# Usage: python scripts/data/fetch_wikipedia.py --raw data/raw
 
 import argparse
 import json

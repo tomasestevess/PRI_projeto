@@ -99,7 +99,8 @@
       "availability_365",
       "availability_eoy",
       "poi_count_500m",
-      "food_count_500m"
+      "food_count_500m",
+      "has_elevator"
     ],
     "long": [
       "listing_id"
@@ -119,7 +120,10 @@
       "review_scores_communication",
       "review_scores_location",
       "review_scores_value",
-      "distance_m"
+      "distance_m",
+      "elevator_desc_score",
+      "elevator_review_score",
+      "elevator_score"
     ],
     "date": [
       "first_review",
