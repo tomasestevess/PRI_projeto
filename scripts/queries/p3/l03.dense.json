@@ -1,0 +1,10 @@
+{
+  "description": "P3 query L03 (location-only control, the filter alone removes few listings so the boost matters). P3 only: never an IN, never used to choose a setting; filters only from what the text says (the city area), the same in every system. The municipality and the near-condition are not in the filter: P3 has to extract them from the text.",
+  "query": "apartment close to museums in Lisbon",
+  "filter": [
+    "doc_type:listing",
+    "city:lisboa"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}

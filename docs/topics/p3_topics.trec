@@ -1,0 +1,34 @@
+<top>
+<num> Number: L01
+<title> quiet apartment close to the beach in Lisbon
+<desc> Description: A traveller wants a quiet apartment close to the beach, in the Lisbon area.
+<narr> Narrative: Relevant: in the municipality of Lisboa, Oeiras or Cascais, a beach within 500 m, and the description or the reviews say it is quiet. Not relevant: another municipality, no beach within 500 m, or the reviews mainly complain about noise.
+</top>
+
+<top>
+<num> Number: L02
+<title> apartment with a view near the beach in Cascais
+<desc> Description: A traveller wants an apartment in Cascais with a view, close to the beach.
+<narr> Narrative: Relevant: in the municipality of Cascais, a beach within 500 m, and the description or the reviews mention a view of the sea, the ocean, the beach or the coast. Not relevant: another municipality, no beach within 500 m, or no sea view.
+</top>
+
+<top>
+<num> Number: L03
+<title> apartment close to museums in Lisbon
+<desc> Description: A traveller wants an apartment in Lisbon that is close to museums.
+<narr> Narrative: Relevant: in the municipality of Lisboa and a museum within 500 m. Not relevant: another municipality, or no museum within 500 m.
+</top>
+
+<top>
+<num> Number: L04
+<title> quiet apartment near historic monuments in Sintra
+<desc> Description: A traveller wants a quiet apartment in Sintra, close to historic monuments.
+<narr> Narrative: Relevant: in the municipality of Sintra, a monument, castle, church or memorial within 500 m, and the description or the reviews say it is quiet. Not relevant: another municipality, no such POI within 500 m, or the reviews mainly complain about noise.
+</top>
+
+<top>
+<num> Number: L05
+<title> spacious apartment near a park and a supermarket in Porto
+<desc> Description: A traveller wants a spacious apartment in Porto, close to a park and a supermarket.
+<narr> Narrative: Relevant: in the municipality of Porto, a park and a supermarket both within 500 m, and the description or the reviews say it is spacious. Not relevant: another municipality, either POI missing within 500 m, or the reviews say it is small.
+</top>

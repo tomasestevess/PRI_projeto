@@ -1,0 +1,10 @@
+{
+  "description": "P3 query L04 (municipality plus historic POIs, generalises IN1, plus a quiet aspect). P3 only: never an IN, never used to choose a setting; filters only from what the text says (the city area), the same in every system. The municipality and the near-condition are not in the filter: P3 has to extract them from the text.",
+  "query": "quiet apartment near historic monuments in Sintra",
+  "filter": [
+    "doc_type:listing",
+    "city:lisboa"
+  ],
+  "fields": "id,name,city,neighbourhood_cleansed,price,accommodates,review_scores_rating,listing_url,score",
+  "limit": 1000
+}
