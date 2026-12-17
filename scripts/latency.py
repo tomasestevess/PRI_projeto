@@ -11,13 +11,20 @@ What is timed, from the request to the parsed answer, as for the runs:
   hybrid, p4_aspects                      the two requests (setup 2 or setup2_aspects, then dense), one after the
                                           other, and the RRF of their top 100 (scripts/hybrid.py)
   encode                                  the encoding of the query alone (e5, CPU), part of dense
+  p1_rules, p1_xenc_tinybert              P1 on setup 2 (scripts/p1/p1_experiment.py): the request for the top
+                                          1000 with the elevator fields, then the rules re-ranking, or the
+                                          request for the reviews of the top 100 and the TinyBERT cross-encoder
+  final, hybrid_xenc_tinybert             the same, on setup2_aspects for final, fused with dense by RRF
+The P1 systems are only timed when named in --systems (the cross-encoder is loaded before timing).
 Every request asks for 1000 listings, more than queryResultMaxDocsCached (200 in solrconfig.xml), so Solr's query
 result cache never answers a repeated query; the filter and document caches are warm, as on a running server.
 
 Writes evaluation/latency_m3.csv: one row per system and need (median, min, max in seconds over the repetitions),
 plus "all" = the median over every repetition of every need.
 
-Usage: python scripts/latency.py [--repeat 10] [--queries "scripts/queries/in*.{setup}.json"]
+Usage: python scripts/latency.py [--repeat 10] [--queries "scripts/queries/in*.{setup}.json"] [--systems ...]
+       python scripts/latency.py --systems setup2 hybrid p1_rules final p1_xenc_tinybert hybrid_xenc_tinybert \
+           --out evaluation/latency_p1.csv
 """
 import argparse
 import copy
@@ -33,9 +40,14 @@ sys.path.insert(0, str(ROOT))
 from scripts.get_embeddings import query_vector  # noqa: E402
 from scripts.hybrid import rrf  # noqa: E402
 from scripts.m3_runs import aspects_variant, load, read_queries  # noqa: E402
+from scripts.p1.p1_experiment import FIELDS as P1_FIELDS  # noqa: E402
+from scripts.p1.p1_experiment import attach_children, load_cross_encoder, rank_documents, score_cross_encoder  # noqa: E402
 from scripts.solr.solr_query import run, vector_params  # noqa: E402
 K, DEPTH = 60, 100  # as scripts/hybrid.py
 LIMIT = 1000
+BASE = ["setup1", "setup2", "dense", "setup2_aspects", "hybrid", "p4_aspects", "encode"]
+TINYBERT = "cross-encoder/ms-marco-TinyBERT-L2-v2"
+XENC_DEPTH, CHILDREN = 100, 10  # as the defaults of p1_experiment.py
 
 
 def main():
@@ -46,6 +58,7 @@ def main():
     ap.add_argument("--out", default="evaluation/latency_m3.csv")
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--systems", nargs="+", default=BASE)
     args = ap.parse_args()
     solr = args.solr.rstrip("/")
     configs = {s: load(s) for s in ("setup1", "setup2", "dense")}
@@ -60,6 +73,23 @@ def main():
             config, _ = change(config, query)
         return [d["id"] for d in run(solr, config, {**query, "fields": "id,score", "limit": LIMIT})["docs"]]
 
+    model = load_cross_encoder(TINYBERT) if any("xenc" in s for s in args.systems) else None
+
+    def p1(qid, variant, change=None):
+        config, query = copy.deepcopy(configs["setup2"]), queries["setup2"][qid]
+        if change:
+            config, _ = change(config, query)
+        query = {**query, "fields": P1_FIELDS, "limit": LIMIT}
+        docs = run(solr, config, query)["docs"]
+        scores = None
+        if variant == "xenc":
+            attach_children(solr, config, query, docs[:XENC_DEPTH], CHILDREN)
+            scores = score_cross_encoder(model, query["query"], docs, XENC_DEPTH)
+        ranked = rank_documents(docs, variant, query["query"], amenity_weight=0.15, rules_weight=0.20,
+                                description_weight=0.60, xenc_weight=0.20, xenc_depth=XENC_DEPTH,
+                                cross_scores=scores)
+        return [d["id"] for d in ranked]
+
     systems = {
         "setup1": lambda q: search("setup1", q),
         "setup2": lambda q: search("setup2", q),
@@ -68,7 +98,15 @@ def main():
         "hybrid": lambda q: rrf([search("setup2", q), search("dense", q)], K, DEPTH),
         "p4_aspects": lambda q: rrf([search("setup2", q, with_aspects), search("dense", q)], K, DEPTH),
         "encode": lambda q: vector_params(configs["dense"], {"q": f"${spec['param']}"}, queries["dense"][q]["query"]),
+        "p1_rules": lambda q: p1(q, "rules"),
+        "final": lambda q: rrf([p1(q, "rules", with_aspects), search("dense", q)], K, DEPTH),
+        "p1_xenc_tinybert": lambda q: p1(q, "xenc"),
+        "hybrid_xenc_tinybert": lambda q: rrf([p1(q, "xenc"), search("dense", q)], K, DEPTH),
     }
+    unknown = set(args.systems) - set(systems)
+    if unknown:
+        ap.error(f"unknown systems: {', '.join(sorted(unknown))}")
+    systems = {s: systems[s] for s in args.systems}
     qids = sorted(queries["setup2"])
     times = {(s, q): [] for s in systems for q in qids}
     rng = random.Random(args.seed)

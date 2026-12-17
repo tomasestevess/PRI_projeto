@@ -179,16 +179,23 @@ def text_cells(d, words):
             "; ".join(a for a in d.get("amenities", []) if pattern.search(a))]
 
 
-def write_pool(path, pool, meta, words, n):
+def write_pool(path, pool, meta, words, n, kept_rows=None):
+    """Writes the pool; the rows of kept_rows ((qid, docid) -> row of an earlier pool) are copied as they were, so
+    the evidence of a listing that may already be judged does not change when the pool is rebuilt."""
+    kept_rows = kept_rows or {}
+    header = ["qid", "docid", "name", "neighbourhood_cleansed", "price", "accommodates", "property_type", "bedrooms",
+              "beds", "review_scores_checkin", "number_of_reviews",
+              "listing_url", "description_matches", "amenities_matches",
+              "matching_reviews", "top_reviews", "matching_pois", "top_pois", "condition_pois", *RATERS, "final", "notes"]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["qid", "docid", "name", "neighbourhood_cleansed", "price", "accommodates", "property_type", "bedrooms", "beds",
-                    "review_scores_checkin", "number_of_reviews",
-                    "listing_url", "description_matches", "amenities_matches",
-                    "matching_reviews", "top_reviews", "matching_pois", "top_pois", "condition_pois", *RATERS, "final", "notes"])
+        w.writerow(header)
         for qid in sorted(pool):
             for docid in sorted(pool[qid]):
+                if (qid, docid) in kept_rows:
+                    w.writerow([kept_rows[(qid, docid)].get(c, "") for c in header])
+                    continue
                 d = meta.get(qid, {}).get(docid, {})
                 w.writerow([qid, docid, d.get("name", ""), d.get("neighbourhood_cleansed", ""),
                             d.get("price", ""), d.get("accommodates", ""), d.get("property_type", ""),
@@ -198,15 +205,17 @@ def write_pool(path, pool, meta, words, n):
                             *children_cells(d, words.get(qid, []), n), condition_cell(d), *[""] * (len(RATERS) + 2)])
 
 
-def write_sources(path, pool, tfidf):
-    scores = {(q, d): s for q, picks in tfidf.items() for d, s in picks}
+def write_sources(path, pool, tfidf, kept_scores=None):
+    scores = {**(kept_scores or {}), **{(q, d): s for q, picks in tfidf.items() for d, s in picks}}
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["qid", "docid", "sources", "tfidf_score"])
         for qid in sorted(pool):
             for docid in sorted(pool[qid]):
                 s = scores.get((qid, docid))
-                w.writerow([qid, docid, ";".join(sorted(pool[qid][docid])), "" if s is None else f"{s:.4f}"])
+                if isinstance(s, float):
+                    s = f"{s:.4f}"
+                w.writerow([qid, docid, ";".join(sorted(pool[qid][docid])), s or ""])
 
 
 def main():
@@ -227,7 +236,9 @@ def main():
     ap.add_argument("--out", default="evaluation/pool.csv")
     ap.add_argument("--keep", nargs="*", default=[],
                     help="earlier pool or pool_sources CSVs whose listings stay in the pool (e.g. after a setup change, "
-                         "so the earlier runs can still be evaluated on the same judgements)")
+                         "so the earlier runs can still be evaluated on the same judgements). The rows of a pool CSV "
+                         "are copied unchanged, and its sources (<pool>_sources.csv) are kept and extended with the "
+                         "runs that also return the listing now")
     ap.add_argument("--query-setup", help="read the query files <qid>.<this>.json (default: the setup that gives the "
                                           "evidence); setup 3 uses the query files of setup 2")
     ap.add_argument("--exclude", nargs="*", default=[],
@@ -255,13 +266,27 @@ def main():
         for qid, picks in tfidf.items():
             for docid, _ in picks:
                 pool[qid][docid].add("tfidf")
-    kept = 0
+    kept, kept_rows, kept_scores = 0, {}, {}
     for path in args.keep:
         with open(path, encoding="utf-8", newline="") as f:
-            for r in csv.DictReader(f):
-                if r["docid"] not in pool[r["qid"]]:
-                    kept += 1
-                pool[r["qid"]][r["docid"]].add("earlier pool")
+            rows = list(csv.DictReader(f))
+        sources_path = Path(path).with_name(f"{Path(path).stem}_sources.csv")
+        earlier = {}
+        if rows and "sources" in rows[0]:
+            earlier = {(r["qid"], r["docid"]): r for r in rows}
+        elif sources_path.exists():
+            with open(sources_path, encoding="utf-8", newline="") as f:
+                earlier = {(r["qid"], r["docid"]): r for r in csv.DictReader(f)}
+        for r in rows:
+            key = (r["qid"], r["docid"])
+            if r["docid"] not in pool[r["qid"]]:
+                kept += 1
+            if "name" in r:
+                kept_rows[key] = r
+            names = set(filter(None, earlier.get(key, {}).get("sources", "").split(";")))
+            pool[r["qid"]][r["docid"]] |= names or {"earlier pool"}
+            if earlier.get(key, {}).get("tfidf_score"):
+                kept_scores[key] = earlier[key]["tfidf_score"]
     if args.keep:
         print(f"{kept} listings kept from the earlier pool ({', '.join(args.keep)})")
     excluded = 0
@@ -272,7 +297,7 @@ def main():
                     excluded += 1
     if args.exclude:
         print(f"{excluded} listings left out, already in {', '.join(args.exclude)}")
-    top_k = {qid: sum(1 for s in docs.values() if s - {"tfidf", "earlier pool"}) for qid, docs in pool.items()}
+    top_k = {qid: sum(1 for s in docs.values() if s & runs.keys()) for qid, docs in pool.items()}
 
     meta, words = {}, {}
     for qid, docs in pool.items():
@@ -282,7 +307,8 @@ def main():
         if query is None and args.children:
             print(f"{qid}: no {query_file}, so no reviews or POIs are shown")
         try:
-            meta[qid] = fetch_metadata(solr, source, sorted(docs), query, args.children)
+            new = sorted(d for d in docs if (qid, d) not in kept_rows)  # kept rows are copied, not fetched again
+            meta[qid] = fetch_metadata(solr, source, new, query, args.children) if new else {}
         except urllib.error.HTTPError as e:
             raise SystemExit(f"{source['setup']}: {e}\n{e.read().decode()[:1500]}")
 
@@ -292,9 +318,9 @@ def main():
     for qid in sorted(pool):
         print(f"{qid}: {len(pool[qid])} listings to judge ({top_k[qid]} from {tops}, "
               f"{len(pool[qid]) - top_k[qid]} from tf-idf or the earlier pool)")
-    write_pool(args.out, pool, meta, words, args.children)
+    write_pool(args.out, pool, meta, words, args.children, kept_rows)
     sources = str(Path(args.out).with_name(f"{Path(args.out).stem}_sources.csv"))
-    write_sources(sources, pool, tfidf)
+    write_sources(sources, pool, tfidf, kept_scores)
     print(f"wrote {args.out} and {sources}")
 
 

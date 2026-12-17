@@ -220,6 +220,23 @@ def rank_documents(
     ]
 
 
+def attach_children(solr: str, setup: dict, query: dict, docs: list[dict], children: int) -> None:
+    """Fetch the best matching reviews/POIs of the given listings only, in one request restricted to their ids,
+    and attach them to the docs. The candidate request does not fetch children: asking for 10 children of each
+    of 1000 listings took most of the query time, while only the listings the cross-encoder reads (and the
+    final top 50, for the audit) need them."""
+    ids = [doc["id"] for doc in docs if "top_reviews" not in doc]
+    if not ids or children <= 0:
+        return
+    request = {**query, "fields": "id", "limit": len(ids),
+               "filter": [*query.get("filter", []), "{!terms f=id}" + ",".join(ids)]}
+    found = {doc["id"]: doc for doc in run(solr, setup, request, children=children)["docs"]}
+    for doc in docs:
+        for key in ("top_reviews", "top_pois"):
+            if key in found.get(doc["id"], {}):
+                doc[key] = found[doc["id"]][key]
+
+
 def load_cross_encoder(model_name: str):
     try:
         package = import_module("sentence_transformers")
@@ -381,12 +398,7 @@ def main() -> None:
         query_text = query["query"]
         started = time.perf_counter()
         solr_started = time.perf_counter()
-        response = run(
-            args.solr.rstrip("/"),
-            setup,
-            query,
-            children=args.children,
-        )
+        response = run(args.solr.rstrip("/"), setup, query)
         solr_ms = (time.perf_counter() - solr_started) * 1000
         docs = response["docs"]
 
@@ -407,6 +419,7 @@ def main() -> None:
             docs = apply_amenity_filter(docs, query_text)
         cross_scores = None
         if model is not None:
+            attach_children(args.solr.rstrip("/"), setup, query, docs[: args.xenc_depth], args.children)
             cross_scores = score_cross_encoder(model, query_text, docs, args.xenc_depth)
         ranked = rank_documents(
             docs,
@@ -424,6 +437,7 @@ def main() -> None:
         rerank_ms = (time.perf_counter() - rerank_started) * 1000
         total_ms = (time.perf_counter() - started) * 1000
         total_latencies.append(total_ms)
+        attach_children(args.solr.rstrip("/"), setup, query, ranked[:50], args.children)  # audit, not timed
         qid = query_path.name.split(".", 1)[0].upper()
         write_run(output, qid, args.variant, ranked)
         write_top50_signals(Path(args.signals_out), args.variant, qid, ranked)
