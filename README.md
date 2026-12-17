@@ -150,6 +150,7 @@ scripts/
     query_parser.py             dictionary parser (English and Portuguese) of the POI type and the municipality of a query
     run_p3.py                   final system with the P3 variants v0, vm, v1, v1_nofallback, v2 and v3 (make runs SET=p3)
     make_pool_p3.py             P3 pool, with the municipality and the distance shown to the rater (make pool SET=p3)
+    analysis.py                 P3 agreement with the manual filters (IN1, IN2) and the 1 km sensitivity (make p3-analysis)
     test_p3.py                  P3 unit tests (make p3-test)
   queries/                      query JSON files and reusable templates (INs, test and dev queries)
   aspect_signals.py             aspect signals of P4 from the reviews (make index)

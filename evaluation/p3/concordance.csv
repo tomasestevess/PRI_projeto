@@ -1,0 +1,3 @@
+need,city,concept,manual,automatic,both,only_manual,only_automatic,municipalities,automatic_in_those_municipalities,ap_manual,ap_automatic,p10_manual,p10_automatic,p20_manual,p20_automatic,shared_top10,shared_top20
+IN1,porto,historic,9317,9547,9317,0,230,PORTO,8032,0.6226,0.6165,1.0,1.0,0.85,0.8,10,19
+IN2,lisboa,beach,1396,1396,1396,0,0,Lisboa + Oeiras + Cascais,715,0.655,0.6007,0.8,0.8,0.75,0.75,10,19

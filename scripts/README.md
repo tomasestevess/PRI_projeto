@@ -26,6 +26,7 @@ scripts/
 | P1 variants | `make p1`, `make p1-xenc` |
 | P3 unit tests | `make p3-test` or `python scripts/p3/test_p3.py` |
 | P3 distances (once) | `python scripts/p3/geo_features.py` |
+| P3 agreement with the manual filters and 1 km sensitivity | `make p3-analysis` |
 | P3 runs, pool, judging and metrics | `make runs SET=p3`, `make pool SET=p3`, `make judge SET=p3 RATER=<letter>`, `make qrels SET=p3`, `make evaluate SET=p3` |
 | P1 evaluation (its listings are in the M3 pool, `make pool`) | `make p1-evaluate` |
 | Tie ablation | `make tie-ablation` |
