@@ -20,8 +20,8 @@ concept, the nearest municipalities that do have it are searched too. It runs on
     df = gf.load()
     gf.expand(df, "lisboa", "Lisboa", "beach")
 
-Usage: python scripts/geo_features.py                       build data/processed/geo_features.csv and print a report
-       python scripts/geo_features.py --expand lisboa Lisboa beach     municipalities searched for that query
+Usage: python scripts/p3/geo_features.py                       build data/processed/geo_features.csv and print a report
+       python scripts/p3/geo_features.py --expand lisboa Lisboa beach     municipalities searched for that query
 To add a concept, add it to CONCEPTS and run the script again.
 """
 import argparse
@@ -35,7 +35,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 from sklearn.cluster import DBSCAN
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))  # data_processing.py sits at the repo root
 import data_processing as dp
 
