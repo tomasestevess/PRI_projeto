@@ -352,6 +352,11 @@
       "stored": true
     },
     {
+      "name": "has_elevator",
+      "type": "pint",
+      "stored": true
+    },
+    {
       "name": "listing_id",
       "type": "plong",
       "stored": true
@@ -428,6 +433,21 @@
     },
     {
       "name": "distance_m",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "elevator_desc_score",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "elevator_review_score",
+      "type": "pfloat",
+      "stored": true
+    },
+    {
+      "name": "elevator_score",
       "type": "pfloat",
       "stored": true
     },
