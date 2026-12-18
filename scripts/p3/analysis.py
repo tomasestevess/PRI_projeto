@@ -136,7 +136,7 @@ def main():
     ap.add_argument("--runs-in", default="runs/p3_in")
     ap.add_argument("--qrels-in", default="evaluation/qrels.txt")
     ap.add_argument("--qrels-p3", default="evaluation/p3/qrels.txt")
-    ap.add_argument("--judgements", default="evaluation/p3/judgements_T.csv")
+    ap.add_argument("--judgements", default="evaluation/p3/judgements_B.csv")
     ap.add_argument("--out", default="evaluation/p3")
     args = ap.parse_args()
     out = ROOT / args.out

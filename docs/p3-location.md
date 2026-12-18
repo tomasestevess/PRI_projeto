@@ -163,30 +163,17 @@ L05 the municipality alone (vm) is ahead of v1 in P@10 (0.9 against 0.8). The ca
 
 ## In the final system
 
-P3 is part of the final system (`p3_location`, the variant v1). `scripts/p3/location.py` holds what is shared: the
-plan of a query (the municipalities and the listings that satisfy the concepts), `final_ids` (the listings allowed:
-the ones near every concept asked and in the municipality of the text, or the listings of the municipality if the
-text asks for no concept, or no limit if it says nothing about the place) and `restricted` (the filter by id).
-
-- **Runs.** `make runs` writes `runs/final_p3.run` (`runs/test/final_p3.run` with `SET=test`) next to `runs/final.run`,
-  with `run_p3.py --final-run`: one run of the final system per query, with the filter by id on both searches and on the
-  re-ranking. With `SET=in` the manual POI filters of IN1 and IN2 are dropped, because P3 takes their place. The file
-  is identical to `p3_v1.run` of the same queries (checked on L01 to L05, IN1 to IN4 and T01 to T11). `make evaluate`
-  scores it with the other systems, and `final_p3` is compared with `final` in `evaluation/m3_final/`.
-- **Page.** In `app/server.py` the system `final` applies P3 and `final_no_p3` is the final system of M3, so both
-  can be compared. The page says what P3 read in the text, for example "município Lisboa, alargado a Oeiras e Cascais
-  porque Lisboa quase não tem praia por perto; só alojamentos com praia a menos de 500 m; 715 alojamentos possíveis".
-  The top 20 of `final` is the same as in `p3_v1.run` for L01, L02, L04 and L05 (with the city filter of the query
-  file), and that of `final_no_p3` is the same as in `p3_v0.run`. It needs `geo_features.csv`; without it `final` runs
-  without P3.
-- **Form filter.** The filter "Perto de" of the page is not dropped when P3 is on: they add up. On IN1 and IN2 the top 10
-  is the same as without P3, and the top 20 shares 20 and 19 listings.
+How P3 enters the final system, and the results of P3 on every system of the M3 (setup 2, dense, hybrid and the
+final system), with two raters and the larger pool, are in [p3-results.md](p3-results.md). There P3 is applied as the
+filter, and the municipality is restricted only together with a concept that must be near, a rule that differs from
+`p3_v1` of this document (which restricts the municipality also when the query asks for no concept). `run_p3.py` keeps the
+variants v0 to v3 on the final system, for the five location queries (`make runs SET=p3`).
 
 ## Decision
 
 The rule of the group is that a proposal enters the final system only if it raises the MAP by more than 0.01. P3 does
 not meet it: on IN1 to IN4 the MAP of `p3_v1` is 0.015 lower than that of the final system, and on the test queries the
-P@10 is the same. The group decided that P3 (`p3_location`, variant v1) enters the final system. That is a decision of
+P@10 is the same. The group decided that P3 enters the final system, in the form described in [p3-results.md](p3-results.md). That is a decision of
 the group, not a result of the rule. What the evaluation shows is that the automatic condition replaces the manual
 filters of IN1 and IN2 with the same top 10, and that on the five location queries, which have no manual filter, it
 ranks far above the final system without it.
@@ -223,5 +210,4 @@ make qrels SET=p3 && make evaluate SET=p3          # P@10, P@20, AP per query an
 python scripts/p3/run_p3.py --queries scripts/queries --qids IN1 IN2 IN3 IN4 --drop-poi-filters --out runs/p3_in
 python scripts/p3/run_p3.py --queries scripts/queries/test --out runs/p3_test
 make p3-analysis                                   # agreement with the manual filters and the 1 km sensitivity
-make runs                                          # also writes runs/final_p3.run (the final system with P3)
 ```
