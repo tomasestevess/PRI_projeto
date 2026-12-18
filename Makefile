@@ -33,7 +33,7 @@ clean:
 	rm -rf data analysis/figures analysis/tables
 
 .PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation runs pool judge qrels agreement evaluate app \
-	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate p3-test p3-analysis
+	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate p3-test p3-analysis p3-systems p3-systems-evaluate
 
 # Downloads to data/raw/; existing files are skipped, so reruns resume
 collect: $(FILES)
@@ -248,6 +248,39 @@ p1-evaluate:
 		$(foreach v,amenity rules-desc rules xenc all,runs/m3_p1/hybrid_p1-$(v).run) \
 		runs/p4_aspects.run runs/final.run --baseline hybrid --latex --out evaluation/m3_p1
 
+# P3 in every system (scripts/p3/run_p3_systems.py): the variants none, manual, muni, filter and boost on setup 2,
+# dense, hybrid and the final system, for the P3 queries, the INs and the test queries (runs/p3_systems/). The runs of
+# the final system with the variants v0-v3 are make runs SET=p3 (scripts/p3/run_p3.py).
+p3-systems: solr-up
+	$(PYTHON) scripts/p3/geo_features.py
+	$(PYTHON) scripts/p3/query_parser.py --check
+	$(PYTHON) scripts/p3/run_p3_systems.py --variants none muni filter boost
+	$(PYTHON) scripts/p3/run_p3_systems.py --queries scripts/queries --qids IN1 IN2 IN3 IN4 --out runs/p3_systems/in
+	$(PYTHON) scripts/p3/run_p3_systems.py --queries scripts/queries/test --out runs/p3_systems/test \
+		--variants none muni filter boost
+
+# Metrics of p3-systems (evaluation/p3_systems/): the P3 queries on the P3 qrels (make qrels SET=p3, which also
+# merges evaluation/p3/pool_systems.csv, the listings of these runs that the P3 pool does not have) with 500 m and 1 km
+# (near misses relevant), the INs on evaluation/qrels.txt and the test queries on evaluation/test/qrels.txt
+P3S := runs/p3_systems
+p3-systems-evaluate:
+	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/p3/pool.csv evaluation/p3/pool_systems.csv --dir evaluation/p3
+	$(PYTHON) scripts/p3/qrels_1km.py
+	for s in setup2 dense hybrid final; do \
+		$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/p3/qrels.txt --ks 10 20 --baseline $${s}_none \
+			--runs $(P3S)/p3/$${s}_none.run $(P3S)/p3/$${s}_muni.run $(P3S)/p3/$${s}_filter.run $(P3S)/p3/$${s}_boost.run \
+			--out evaluation/p3_systems/p3/$$s || exit 1; \
+		$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/p3/qrels_1km.txt --ks 10 20 --baseline $${s}_none \
+			--runs $(P3S)/p3/$${s}_none.run $(P3S)/p3/$${s}_muni.run $(P3S)/p3/$${s}_filter.run $(P3S)/p3/$${s}_boost.run \
+			--out evaluation/p3_systems/p3_1km/$$s || exit 1; \
+		$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/qrels.txt --baseline $${s}_manual \
+			--runs $(P3S)/in/$${s}_manual.run $(P3S)/in/$${s}_none.run $(P3S)/in/$${s}_muni.run \
+			$(P3S)/in/$${s}_filter.run $(P3S)/in/$${s}_boost.run --out evaluation/p3_systems/in/$$s || exit 1; \
+		$(PYTHON) scripts/evaluation/evaluate.py --qrels evaluation/test/qrels.txt --ks 10 --baseline $${s}_none \
+			--runs $(P3S)/test/$${s}_none.run $(P3S)/test/$${s}_muni.run $(P3S)/test/$${s}_filter.run \
+			$(P3S)/test/$${s}_boost.run --out evaluation/p3_systems/test/$$s || exit 1; \
+	done
+
 # SET=in: one M3 pool for every new system (dense, hybrid and each proposal): the top 50 of the systems and of the
 # P1 and P2 variants and the top 10 of the other ablations, without the listings of the closed M2 pool. Listings
 # already in the M3 pool are kept, so rerunning it only adds new ones; the runs that brought each listing are in
@@ -272,10 +305,10 @@ judge:
 	$(PYTHON) scripts/evaluation/judge.py --rater $(RATER) --pool $(POOL) --criteria $(CRITERIA) --queries $(QUERIES) \
 		--out $(EVAL)/judgements_$(RATER).csv --independent $(ARGS)
 
-# SET=in merges the M2 and M3 pools into one qrels
+# SET=in merges the M2 and M3 pools into one qrels; SET=p3 also merges evaluation/p3/pool_systems.csv, if it exists
 qrels:
 ifneq ($(filter $(SET),test p3),)
-	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) --dir $(EVAL)
+	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) $(wildcard $(EVAL)/pool_systems.csv) --dir $(EVAL)
 else
 	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/pool.csv $(POOL)
 endif
