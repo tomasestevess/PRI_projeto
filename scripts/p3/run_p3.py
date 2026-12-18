@@ -29,6 +29,7 @@ out of every variant but v0, so that the automatic conditions replace them: v0 i
 filter, and v1 the one that works the filter out of the text.
 
 Usage: python scripts/p3/run_p3.py --queries scripts/queries/p3 --out runs/p3
+       python scripts/p3/run_p3.py --queries scripts/queries/test --final-run runs/test/final_p3.run   (only the final + P3)
        python scripts/p3/run_p3.py --queries scripts/queries --qids IN1 IN2 --drop-poi-filters --out runs/p3_in
 Needs Solr with setup 2 and dense indexed, data/processed/geo_features.csv (python scripts/p3/geo_features.py) and
 sentence-transformers for the cross-encoder (--no-xenc leaves it out of every variant).
@@ -36,7 +37,6 @@ sentence-transformers for the cross-encoder (--no-xenc leaves it out of every va
 import argparse
 import copy
 import json
-import re
 import sys
 import time
 from pathlib import Path
@@ -48,6 +48,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # geo_features and query_parser sit next to this file
 
 import geo_features as gf  # noqa: E402
+from location import city_of, final_ids, make_plan, restricted, solr_id  # noqa: E402,F401 (the tests use them from here)
 from query_parser import QueryParser  # noqa: E402
 from scripts.final_system import rerank as final_rerank  # noqa: E402
 from scripts.hybrid import rrf  # noqa: E402
@@ -62,62 +63,6 @@ XENC = "cross-encoder/ms-marco-TinyBERT-L2-v2"
 BOOST_SCALE_M = 200          # boost = 1 / (1 + d / 200)
 ZONE_CONCEPTS = {"historic"}  # concepts whose boost uses the distance to a zone (v3)
 VARIANTS = ["v0", "vm", "v1", "v1_nofallback", "v2", "v3"]
-
-
-def solr_id(listing_id):
-    return f"listing_{listing_id}"  # the id of a listing document in the index
-
-
-def city_of(query):
-    """The city area of the filters of a query file ("city:lisboa")."""
-    for f in query.get("filter", []):
-        m = re.fullmatch(r"city:(\w+)", f)
-        if m:
-            return m.group(1)
-    return None
-
-
-def make_plan(parser, geo, query):
-    """What P3 gets out of one query: the concepts, the municipalities and the listings that satisfy them (as ids of
-    the index; None where a condition does not apply)."""
-    parsed = parser.parse(query["query"])
-    city = city_of(query) or parsed.city
-    municipality = parsed.municipality
-    if municipality and parsed.city != city:  # a place of the other city area than the filter: not usable
-        print(f"  warning: {municipality!r} is not in the city area {city!r} of the filter, ignored")
-        municipality = None
-    near = list(parsed.near)
-    in_city = geo["city"] == city if city else np.ones(len(geo), dtype=bool)
-    plan = {"near": near, "mentioned": list(parsed.mentioned), "city": city, "municipality": municipality,
-            "municipalities": None, "ids_m": None, "ids_near": None, "ids_near_requested": None}
-    if municipality:
-        chosen = [municipality]
-        for concept in near:
-            for name in gf.expand(geo, city, municipality, concept)["municipality"]:
-                if name not in chosen:
-                    chosen.append(name)
-        plan["municipalities"] = chosen
-        plan["ids_m"] = [solr_id(i) for i in geo.loc[in_city & geo["municipality"].isin(chosen), "id"]]
-    if near:
-        def near_all(selection):
-            for concept in near:
-                selection = selection & (geo[f"dist_{concept}"] <= gf.RADIUS_M)
-            return [solr_id(i) for i in geo.loc[selection, "id"]]
-        chosen = plan["municipalities"]
-        plan["ids_near"] = near_all(in_city & (geo["municipality"].isin(chosen) if chosen else True))
-        if municipality and len(chosen) > 1:  # the fallback added municipalities
-            plan["ids_near_requested"] = near_all(in_city & (geo["municipality"] == municipality))
-    return plan
-
-
-def restricted(query, ids, drop_poi):
-    """The query file with the listings limited to `ids` (a filter by id, so no reindex) and, with drop_poi, without
-    its manual POI filters."""
-    q = copy.deepcopy(query)
-    q["filter"] = [f for f in q.get("filter", []) if not (drop_poi and f.startswith("{!parent"))]
-    if ids is not None:
-        q["filter"].append("{!terms f=id}" + (",".join(ids) if ids else "none"))
-    return q
 
 
 class System:
@@ -172,6 +117,8 @@ def main():
     ap.add_argument("--qids", nargs="+", help="only these queries (default: every <qid>.setup2.json of the folder)")
     ap.add_argument("--out", default="runs/p3")
     ap.add_argument("--drop-poi-filters", action="store_true")
+    ap.add_argument("--final-run", help="only p3_location, the final system with P3 (the variant v1), written to this "
+                    "run file as 'final_p3' (make runs); --out is not used")
     ap.add_argument("--no-xenc", action="store_true", help="no cross-encoder (the hybrid ranking, plus the rules)")
     ap.add_argument("--xenc-model", default=XENC)
     ap.add_argument("--solr", default="http://127.0.0.1:8983/solr")
@@ -196,6 +143,19 @@ def main():
             sys.exit(f"{q}: the setup2 and the dense query files differ")
 
     system = System(args.solr.rstrip("/"), None if args.no_xenc else args.xenc_model)
+    if args.final_run:
+        ranking = {}
+        for qid, base in queries.items():
+            plan = make_plan(parser, geo, base)
+            ids = final_ids(plan)
+            ranking[qid] = system.final(base if ids is None else restricted(base, ids, args.drop_poi_filters))
+            print(f"{qid}: {base['query']!r}\n  near={plan['near']} municipalities={plan['municipalities']} "
+                  f"listings allowed: {'all' if ids is None else len(ids)}; {len(ranking[qid])} results", flush=True)
+        path = ROOT / args.final_run
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_run(path, ranking, "final_p3")
+        print(f"wrote {args.final_run}")
+        return
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
     ranking = {v: {} for v in VARIANTS}

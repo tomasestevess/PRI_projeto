@@ -33,7 +33,7 @@ clean:
 	rm -rf data analysis/figures analysis/tables
 
 .PHONY: all clean collect process translate analyze solr-up solr-down schema index check-queries check-runs run-queries tie-ablation runs pool judge qrels agreement evaluate app \
-	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate p3-test p3-systems p3-systems-evaluate
+	translate-wikipedia index-p2 p2 p1-test p1 p1-xenc p1-evaluate p3-test p3-analysis p3-systems p3-systems-evaluate
 
 # Downloads to data/raw/; existing files are skipped, so reruns resume
 collect: $(FILES)
@@ -209,6 +209,11 @@ p1-test:
 # P3 unit tests (no Solr and no geo_features.csv needed): query parser, fallback by municipality, filters, boost.
 p3-test:
 	$(PYTHON) scripts/p3/test_p3.py
+
+# P3 analyses for the report (evaluation/p3/): agreement with the manual filters of IN1 and IN2 (needs runs/p3_in, made by
+# run_p3.py --queries scripts/queries --qids IN1 IN2 IN3 IN4 --drop-poi-filters --out runs/p3_in) and the 1 km sensitivity.
+p3-analysis:
+	$(PYTHON) scripts/p3/analysis.py
 
 # P1 variants that do not need sentence-transformers. Reindex setup 2 first after a scoring or schema change
 # (`python scripts/solr/solr_index.py --setup configs/setup2.json --reset`).

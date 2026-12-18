@@ -200,12 +200,16 @@ def agreement(df, radius):
     links = pd.read_csv(PROCESSED / "proximity.csv", usecols=["listing_id", "distance_m", "osm_id"])
     links = links[links["distance_m"] <= radius].merge(pois, on="osm_id")
     print(f"\nAgreement with the manual filters (POI condition within {radius:.0f} m; the other filters are ignored)")
+    rows = []
     for need, city, concept in (("IN1", "porto", "historic"), ("IN2", "lisboa", "beach")):
         in_city = df["city"] == city
         manual = set(links.loc[links["type"].isin(CONCEPTS[concept]), "listing_id"]) & set(df.loc[in_city, "id"])
         auto = set(df.loc[in_city & (df[f"dist_{concept}"] <= radius), "id"])
         print(f"  {need} {concept} in {city}: manual {len(manual)}, automatic {len(auto)}, both {len(manual & auto)}, "
               f"only manual {len(manual - auto)}, only automatic {len(auto - manual)}")
+        rows.append({"need": need, "city": city, "concept": concept, "manual": len(manual), "automatic": len(auto),
+                     "both": len(manual & auto), "only_manual": len(manual - auto), "only_automatic": len(auto - manual)})
+    return rows
 
 
 def main():

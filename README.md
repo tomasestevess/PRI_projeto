@@ -149,8 +149,10 @@ scripts/
   p3/                           P3 attributes extracted from the query: POI type and municipality
     geo_features.py             distance of each listing to each type of POI, POI zones (DBSCAN) and the fallback by municipality
     query_parser.py             dictionary parser (English and Portuguese) of the POI type and the municipality of a query
+    location.py                 P3 plan of a query (municipalities, listings allowed), used by run_p3.py
     run_p3.py                   final system with the P3 variants v0, vm, v1, v1_nofallback, v2 and v3 (make runs SET=p3)
     make_pool_p3.py             P3 pool, with the municipality and the distance shown to the rater (make pool SET=p3)
+    analysis.py                 P3 agreement with the manual filters (IN1, IN2) and the 1 km sensitivity (make p3-analysis)
     test_p3.py                  P3 unit tests (make p3-test)
   queries/                      query JSON files and reusable templates (INs, test and dev queries)
   aspect_signals.py             aspect signals of P4 from the reviews (make index)
@@ -177,6 +179,7 @@ docs/p2-synonyms-wiki.md        P2 (p2_synonyms) synonyms and English Wikipedia:
 docs/schema.md                  Solr schema and indexing decisions
 docs/relevance-criteria.md      relevance criteria of each information need
 docs/test-relevance-criteria.md relevance criteria of the test queries of M3
+docs/p3-location.md             P3 (p3_location) place attributes extracted from the query: method, results and limits
 docs/p3-relevance-criteria.md   relevance criteria and fixed parameters of the P3 location queries
 docs/tie-ablation.md            ablation of the eDisMax tie
 docs/m3-hybrid-p4.md            M3: dense, hybrid and P4, the origin of each number and the results
