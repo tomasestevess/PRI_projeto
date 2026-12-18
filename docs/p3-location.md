@@ -161,6 +161,27 @@ The advantage of the filter depends on the radius: with 1 km the systems without
 L05 the municipality alone (vm) is ahead of v1 in P@10 (0.9 against 0.8). The candidates grow from 715 to 1264 on L01,
 571 to 1015 on L02 and 6516 to 8525 on L05.
 
+## In the final system
+
+P3 is part of the final system (`p3_location`, the variant v1). `scripts/p3/location.py` holds what is shared: the
+plan of a query (the municipalities and the listings that satisfy the concepts), `final_ids` (the listings allowed:
+the ones near every concept asked and in the municipality of the text, or the listings of the municipality if the
+text asks for no concept, or no limit if it says nothing about the place) and `restricted` (the filter by id).
+
+- **Runs.** `make runs` writes `runs/final_p3.run` (`runs/test/final_p3.run` with `SET=test`) next to `runs/final.run`,
+  with `run_p3.py --final-run`: one run of the final system per query, with the filter by id on both searches and on the
+  re-ranking. With `SET=in` the manual POI filters of IN1 and IN2 are dropped, because P3 takes their place. The file
+  is identical to `p3_v1.run` of the same queries (checked on L01 to L05, IN1 to IN4 and T01 to T11). `make evaluate`
+  scores it with the other systems, and `final_p3` is compared with `final` in `evaluation/m3_final/`.
+- **Page.** In `app/server.py` the system `final` applies P3 and `final_no_p3` is the final system of M3, so both
+  can be compared. The page says what P3 read in the text, for example "município Lisboa, alargado a Oeiras e Cascais
+  porque Lisboa quase não tem praia por perto; só alojamentos com praia a menos de 500 m; 715 alojamentos possíveis".
+  The top 20 of `final` is the same as in `p3_v1.run` for L01, L02, L04 and L05 (with the city filter of the query
+  file), and that of `final_no_p3` is the same as in `p3_v0.run`. It needs `geo_features.csv`; without it `final` runs
+  without P3.
+- **Form filter.** The filter "Perto de" of the page is not dropped when P3 is on: they add up. On IN1 and IN2 the top 10
+  is the same as without P3, and the top 20 shares 20 and 19 listings.
+
 ## Decision
 
 The rule of the group is that a proposal enters the final system only if it raises the MAP by more than 0.01. P3 does
@@ -202,4 +223,5 @@ make qrels SET=p3 && make evaluate SET=p3          # P@10, P@20, AP per query an
 python scripts/p3/run_p3.py --queries scripts/queries --qids IN1 IN2 IN3 IN4 --drop-poi-filters --out runs/p3_in
 python scripts/p3/run_p3.py --queries scripts/queries/test --out runs/p3_test
 make p3-analysis                                   # agreement with the manual filters and the 1 km sensitivity
+make runs                                          # also writes runs/final_p3.run (the final system with P3)
 ```

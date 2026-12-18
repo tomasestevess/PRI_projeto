@@ -23,6 +23,7 @@ for path in (ROOT, Path(__file__).resolve().parent):
 
 import geo_features as gf  # noqa: E402
 import query_parser as qp  # noqa: E402
+import location  # noqa: E402
 import run_p3  # noqa: E402
 
 FAR = 5000.0  # a distance that is not near, to any concept
@@ -236,6 +237,44 @@ class PlanTests(unittest.TestCase):
     def test_a_query_with_nothing_to_extract_is_left_alone(self):
         plan, _ = self.plan("apartment with a river view", "city:porto")
         self.assertEqual((plan["near"], plan["municipality"], plan["ids_m"], plan["ids_near"]), ([], None, None, None))
+
+
+class FinalIdsTests(unittest.TestCase):
+    """final_ids is p3_location, the variant v1 of run_p3.py and the filter of the final system on the page."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.geo = make_geo()
+        cls.loc = location.Location(cls.geo)
+
+    def ids(self, text, *filters):
+        query = {"query": text, "filter": ["doc_type:listing", *filters]}
+        with contextlib.redirect_stdout(io.StringIO()):
+            return location.final_ids(self.loc.plan(query))
+
+    def test_a_concept_limits_to_the_listings_that_are_near_it(self):
+        ids = self.ids("quiet apartment close to the beach in Lisbon", "city:lisboa")
+        self.assertEqual(len(ids), 30 + 250)
+        self.assertTrue(all(i.startswith("listing_") for i in ids))
+
+    def test_a_municipality_alone_limits_to_the_municipality(self):
+        self.assertEqual(len(self.ids("quiet apartment in Cascais", "city:lisboa")), 300)
+
+    def test_a_text_that_says_nothing_about_the_place_does_not_limit(self):
+        self.assertIsNone(self.ids("apartment with a river view", "city:porto"))
+        self.assertIsNone(self.ids("apartment with free parking", "city:porto"))  # only mentioned, not near
+
+    def test_a_concept_nobody_has_gives_no_listing_and_the_filter_matches_nothing(self):
+        ids = self.ids("apartment near the museum in Porto", "city:porto")
+        self.assertEqual(ids, [])
+        self.assertEqual(location.restricted({"query": "q", "filter": []}, ids, False)["filter"], ["{!terms f=id}none"])
+
+    def test_the_variant_v1_of_the_runs_uses_the_same_listings(self):
+        text = "apartment near the beach and a museum in Cascais"
+        plan = self.loc.plan({"query": text, "filter": ["doc_type:listing", "city:lisboa"]})
+        self.assertEqual(location.final_ids(plan), plan["ids_near"])
+        plan = self.loc.plan({"query": "quiet flat in Cascais", "filter": ["doc_type:listing", "city:lisboa"]})
+        self.assertEqual(location.final_ids(plan), plan["ids_m"])
 
 
 class FilterTests(unittest.TestCase):

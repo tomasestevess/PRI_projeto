@@ -398,6 +398,7 @@ async function search({keepView = false} = {}) {
     const system = params.get("system") || options.baseline;
     showStatus(answer.found ? `${plural(answer.found, "resultado", "resultados")} em `
       + `${answer.seconds.toLocaleString("pt-PT")} s com o ${systemName(system)}.` + aspectNote(answer, system)
+      + (answer.location ? ` ${answer.location}` : "")
       : "Sem resultados. Tira um filtro ou usa outras palavras.");
     drawLegend();
     if (cards.size && !keepView) {

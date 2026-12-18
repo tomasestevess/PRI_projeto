@@ -176,7 +176,10 @@ else ifeq ($(SET),test)
 		--out $(RUNS)/m3/p4_aspects_depth1000.run --name p4_aspects_depth1000
 	$(PYTHON) scripts/final_system.py --base $(RUNS)/m3/p4_aspects_depth1000.run --queries $(QUERIES) --xenc-model $(XENC) \
 		--out $(RUNS)/final.run
-	$(PYTHON) scripts/solr/check_queries.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run
+	# the final system with P3 (p3_location): the same system, limited to the places that the text of the query names
+	$(PYTHON) scripts/p3/run_p3.py --queries $(QUERIES) --xenc-model $(XENC) --final-run $(RUNS)/final_p3.run
+	$(PYTHON) scripts/solr/check_queries.py --runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run \
+		$(RUNS)/final_p3.run
 else
 	$(call run_setups,$(SETUPS),$(foreach n,$(QUERY_IDS),$(QUERIES)/in$(n).$$s.json))
 	$(PYTHON) scripts/evaluation/tie_ablation.py $(if $(wildcard evaluation/qrels.txt),--qrels evaluation/qrels.txt)
@@ -187,6 +190,9 @@ else
 		--out runs/m3/p4_aspects_depth1000.run --name p4_aspects_depth1000
 	$(PYTHON) scripts/final_system.py --base runs/m3/p4_aspects_depth1000.run --queries $(QUERIES) --xenc-model $(XENC) \
 		--out runs/final.run
+	# the final system with P3 (p3_location): P3 takes the place of the manual POI filters of IN1 and IN2
+	$(PYTHON) scripts/p3/run_p3.py --queries $(QUERIES) --qids $(foreach n,$(QUERY_IDS),IN$(n)) --drop-poi-filters \
+		--xenc-model $(XENC) --final-run runs/final_p3.run
 	# ablation of the final system: without the cross-encoder, and with RRF depth 100
 	$(PYTHON) scripts/final_system.py --base runs/m3/p4_aspects_depth1000.run --queries $(QUERIES) \
 		--out runs/m3/final_no_xenc.run --name final_no_xenc
@@ -198,7 +204,7 @@ else
 	$(PYTHON) scripts/hybrid.py --runs runs/setup2.run runs/dense.run --depth 1000 --out runs/m3/hybrid_depth1000.run \
 		--name hybrid_depth1000
 	$(PYTHON) scripts/solr/check_queries.py --runs runs/setup1.run runs/setup2.run runs/dense.run runs/setup2_aspects.run \
-		runs/hybrid.run runs/p4_aspects.run $$(ls runs/m3/*.run | grep -v _check)
+		runs/hybrid.run runs/p4_aspects.run runs/final_p3.run $$(ls runs/m3/*.run | grep -v _check)
 	$(PYTHON) scripts/latency.py
 endif
 
@@ -281,7 +287,8 @@ agreement:
 # SET=in: the M3 setups and each ablation against setup 2 (evaluation/m3*/), on the current qrels, and the change
 # of the M2 setups from the M2 qrels to these (evaluation/m3/qrels_change.csv). The M2 metrics (evaluation/metrics.csv)
 # are frozen with their qrels (evaluation/qrels_m2.txt): python scripts/evaluation/evaluate.py --qrels evaluation/qrels_m2.txt
-M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run
+M3_SETUPS := runs/setup1.run runs/setup2.run runs/dense.run runs/hybrid.run runs/p4_aspects.run runs/final.run \
+	runs/final_p3.run
 evaluate:
 ifeq ($(SET),p3)
 	$(PYTHON) scripts/evaluation/evaluate.py --qrels $(EVAL)/qrels.txt --baseline p3_v0 --ks 10 20 --out $(EVAL) \
@@ -289,7 +296,8 @@ ifeq ($(SET),p3)
 		$(RUNS)/p3_v3.run
 else ifeq ($(SET),test)
 	$(PYTHON) scripts/evaluation/evaluate.py --qrels $(EVAL)/qrels.txt --baseline setup2 --ks 10 --out $(EVAL) \
-		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run
+		--runs $(RUNS)/setup2.run $(RUNS)/dense.run $(RUNS)/hybrid.run $(RUNS)/p4_aspects.run $(RUNS)/final.run \
+		$(RUNS)/final_p3.run
 else
 	$(PYTHON) scripts/evaluation/evaluate.py --runs $(M3_SETUPS) --baseline setup2 --latex --out evaluation/m3
 	$(PYTHON) scripts/qrels_change.py
@@ -303,7 +311,7 @@ else
 	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/hybrid.run runs/m3/hybrid_k10.run runs/m3/hybrid_k100.run \
 		runs/m3/hybrid_depth1000.run --baseline hybrid --out evaluation/m3_rrf
 	$(PYTHON) scripts/evaluation/evaluate.py --runs runs/p4_aspects.run runs/m3/p4_aspects_depth1000.run \
-		runs/m3/final_no_xenc.run runs/m3/final_depth100.run runs/final_maxp.run runs/final.run --baseline final \
+		runs/m3/final_no_xenc.run runs/m3/final_depth100.run runs/final_maxp.run runs/final.run runs/final_p3.run --baseline final \
 		--latex --out evaluation/m3_final
 endif
 

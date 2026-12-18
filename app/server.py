@@ -11,6 +11,13 @@ in the runs:
                   P1 rules over the whole list. Its ranking is kept for the last searches, so the map and the cards
                   of the same search do not run the cross-encoder twice. Needs sentence-transformers; without it
                   the system is left out of the page.
+                  With P3 (scripts/p3/location.py, p3_location): if the text of the query names a municipality or
+                  asks for something near a kind of place ("close to the beach in Lisbon"), both searches are limited
+                  to the listings of that municipality (widened to the neighbours that have the place) that have it
+                  within 500 m, as runs/final_p3.run. The page says what it found in the text. It needs
+                  data/processed/geo_features.csv (python scripts/p3/geo_features.py); without it the final system
+                  runs without P3.
+  final_no_p3     the final system without P3, as runs/final.run (the M3 system)
 The fused systems read the fields and the evidence of each listing from setup 2. setup2_aspects is only a part of
 p4_aspects (an ablation run in the report), so it is not in the list of the page.
 The browser does not talk to Solr directly (CORS).
@@ -45,6 +52,8 @@ from hybrid import rrf  # noqa: E402
 from m3_runs import aspects_variant  # noqa: E402
 from query_aspects import detect, load_aspects  # noqa: E402
 from solr.solr_query import GENERIC, content_words, run, vector_params  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts" / "p3"))  # location.py and the modules it needs sit there
+from location import Location, final_ids, restricted  # noqa: E402
 
 SOLR = "http://127.0.0.1:8983/solr"
 BASELINE = "setup2"  # the M2 system that the others are compared with
@@ -60,6 +69,8 @@ SIMILAR = 5                 # similar listings shown for an open listing
 XENC = "cross-encoder/ms-marco-TinyBERT-L2-v2"  # the cross-encoder of the final system (XENC of the Makefile)
 FINAL_DEPTH, XENC_DEPTH, CHILDREN = 1000, 100, 10  # as runs/final.run (Makefile, scripts/final_system.py)
 MODEL = None                # the cross-encoder, loaded at start
+LOCATION = None             # P3: the table of distances and the parser of the place, loaded at start
+PLANS = {}                  # the P3 plan of the last searches, by text and filters
 RANKINGS = {}               # the last rankings of the final system, by search
 
 
@@ -78,15 +89,24 @@ SYSTEMS["hybrid"] = derived(
 SYSTEMS["p4_aspects"] = derived(
     "setup2", "p4_aspects", "P4: o híbrido com os sinais por aspeto, RRF do setup 2 + aspetos e do dense.",
     fusion=["setup2_aspects", "dense"])
-SYSTEMS["final"] = derived(
-    "setup2", "final", "Sistema final: setup 2 + aspetos e dense juntos por RRF (top 1000 de cada); um cross-encoder "
-    "(TinyBERT) relê os primeiros 100 e, se a pesquisa pede elevador, as regras do P1 reordenam a lista pelo que a "
-    "descrição e as reviews dizem do elevador.",
+SYSTEMS["final_no_p3"] = derived(
+    "setup2", "final_no_p3", "Sistema final do M3, sem o P3: setup 2 + aspetos e dense juntos por RRF (top 1000 de "
+    "cada); um cross-encoder (TinyBERT) relê os primeiros 100 e, se a pesquisa pede elevador, as regras do P1 "
+    "reordenam a lista pelo que a descrição e as reviews dizem do elevador.",
     fusion=["setup2_aspects", "dense"], depth=FINAL_DEPTH, rerank=True)
+SYSTEMS["final"] = derived(
+    "setup2", "final", "Sistema final: o mesmo, com o P3. Se a pesquisa nomeia um município ou pede algo perto (praia, "
+    "metro, parque...), só aparecem os alojamentos desse município (alargado aos vizinhos se não tem esse local) com "
+    "esse local a menos de 500 m.",
+    fusion=["setup2_aspects", "dense"], depth=FINAL_DEPTH, rerank=True, p3=True)
 HIDDEN = {"setup2_aspects"}  # a part of p4_aspects, not a setup of its own
 LABELS = {"setup1": "setup 1 (M2)", "setup2": "setup 2 (M2)", "dense": "dense (semântico)",
           "hybrid": "hybrid (lexical + semântico)", "p4_aspects": "P4 aspetos (hybrid + aspetos)",
-          "final": "final (hybrid + aspetos + cross-encoder + regras)"}
+          "final": "final (hybrid + aspetos + cross-encoder + regras + P3 localização)",
+          "final_no_p3": "final sem P3 (M3)"}
+CONCEPT_NAMES = {"beach": "praia", "park": "parque", "supermarket": "supermercado", "parking": "estacionamento",
+                 "metro": "metro", "museum": "museu", "historic": "monumento histórico",
+                 "food_drink": "restaurante ou bar"}
 ASPECTS = load_aspects()
 ASPECT_BOOST = aspects_variant("")
 ASPECT_NAMES = {"quiet": "sossego", "family": "família", "checkin": "check-in", "view": "vista",
@@ -186,6 +206,47 @@ def has_signals(system):
     return SYSTEMS[system]["core"] == SYSTEMS[EVIDENCE]["core"]
 
 
+def location_plan(text, filters):
+    """What P3 reads in the text of a query (scripts/p3/location.py), for the last searches."""
+    key = (text, tuple(filters))
+    if key not in PLANS:
+        if len(PLANS) >= 32:
+            PLANS.pop(next(iter(PLANS)))
+        PLANS[key] = LOCATION.plan({"query": text, "filter": filters})
+    return PLANS[key]
+
+
+def pretty(municipality):
+    """The index writes some municipalities in capitals ("PORTO")."""
+    return municipality.title() if municipality.isupper() else municipality
+
+
+def location_note(system, text, filters):
+    """What P3 did with the text of the query, in a sentence for the page; None if the system has no P3 or the text
+    says nothing about the place."""
+    if not (SYSTEMS[system].get("p3") and LOCATION):
+        return None
+    plan = location_plan(text, filters)
+    ids = final_ids(plan)
+    if ids is None:
+        return "P3: a pesquisa não nomeia um município nem pede nada perto, por isso não limita os alojamentos."
+    where = [pretty(m) for m in plan["municipalities"] or []]
+    wanted = " e ".join(CONCEPT_NAMES[c] for c in plan["near"])
+    note = "P3: "
+    if where:
+        note += f"município {where[0]}"
+        if len(where) > 1:
+            note += f", alargado a {' e '.join(where[1:])} porque {where[0]} quase não tem {wanted} por perto"
+        note += "; "
+    if wanted:
+        note += f"só alojamentos com {wanted} a menos de 500 m; "
+    return note + f"{plural(len(ids))} possíveis."
+
+
+def plural(n):
+    return f"{n:,} alojamento".replace(",", " ") + ("" if n == 1 else "s")
+
+
 def ranking(config, text, filters, near_q, params):
     """The fused ranking of a system, as [(id, score)]: RRF of the top `depth` of each part, as scripts/hybrid.py,
     and, for the final system, the re-ranking of scripts/final_system.py (the score is then 1 / rank)."""
@@ -193,6 +254,8 @@ def ranking(config, text, filters, near_q, params):
     key = (config["setup"], text, tuple(filters), near_q, json.dumps(params, sort_keys=True))
     if key in RANKINGS:
         return RANKINGS[key]
+    if config.get("p3") and LOCATION:  # P3: only the listings that the text allows, in both searches and the re-ranking
+        filters = restricted({"query": text, "filter": filters}, final_ids(location_plan(text, filters)), False)["filter"]
     lists = [[d["id"] for d in search(part, text, filters, near_q, "id", depth, params=params)["docs"]]
              for part in config["fusion"]]
     fused = rrf(lists, RRF_K, depth)
@@ -379,6 +442,7 @@ def api_search():
     return jsonify(found=response["numFound"], seconds=round(seconds, 2),
                    near_ignored=bool(near_q) and not SYSTEMS[system]["nested"]["pois"],
                    aspects=[ASPECT_NAMES.get(a, a) for a in detect(text, ASPECTS)], boosts=boosts(system),
+                   location=location_note(system, text, filters),
                    results=[card(d, i, system, text) for i, d in enumerate(response["docs"], 1)])
 
 
@@ -489,7 +553,11 @@ if __name__ == "__main__":
         MODEL = load_cross_encoder(XENC)
     except SystemExit as error:  # sentence-transformers is not installed
         print(f"{error}\nThe final system is left out of the page.", flush=True)
-        del SYSTEMS["final"]
+        del SYSTEMS["final"], SYSTEMS["final_no_p3"]
+    try:
+        LOCATION = Location()
+    except FileNotFoundError as error:  # python scripts/p3/geo_features.py has not run
+        print(f"{error}\nThe final system runs without P3: run python scripts/p3/geo_features.py.", flush=True)
     for config in SYSTEMS.values():  # and the embedding models that the systems use (about 10 s)
         vector_params(config, config["query"]["params"], "warm up")
     print(f"Search interface at http://127.0.0.1:{args.port}", flush=True)
