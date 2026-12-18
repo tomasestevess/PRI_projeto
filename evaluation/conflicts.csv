@@ -180,73 +180,98 @@ IN4,listing_428785,A=1; B=0; C=0; D=1,1,yes
 IN4,listing_597638845600712801,A=0; B=1; C=0; D=1,0,yes
 IN4,listing_619755,A=1; B=0; C=0; D=0,0,majority
 IN4,listing_678954023743222665,A=0; B=1; C=0; D=1,0,yes
-IN1,listing_1468108900867885032,"A=0 (historic POIs; two recent reviews say the bedroom hears the street noise, as many as say quiet); C=1",0,"no (tie, kept 0)"
+IN4,listing_9858970,A=1; B=1; C=1; D=0,1,majority
+IN1,listing_1135640529602835875,A=0 (?); C=0; D=1,0,majority
+IN1,listing_1299883389548399347,A=0 (?); C=0; D=1,0,majority
+IN1,listing_1434946540035840075,A=0 (?); C=0; D=1,0,majority
+IN1,listing_1468108900867885032,"A=0 (historic POIs; two recent reviews say the bedroom hears the street noise, as many as say quiet); C=1; D=1",1,majority
+IN1,listing_1494084312812042750,A=0 (?); C=0; D=1,0,majority
 IN1,listing_14964012,"A=0 (historic POIs, but most recent reviews complain about bars and construction noise); C=1; D=1",1,majority
-IN1,listing_15281713,A=0; C=1,0,"no (tie, kept 0)"
-IN1,listing_16929896,A=1; C=0,0,"no (tie, kept 0)"
-IN1,listing_1701573657274617919,"A=1 (quiet only in the description; 2 reviews, none about noise); C=0",0,"no (tie, kept 0)"
-IN1,listing_18276837,A=0; C=1,0,"no (tie, kept 0)"
+IN1,listing_15281713,A=0; C=1; D=1,1,majority
+IN1,listing_1551623147121164071,A=0; C=0; D=1,0,majority
+IN1,listing_16929896,A=1; C=0; D=1,1,majority
+IN1,listing_1701573657274617919,"A=1 (quiet only in the description; 2 reviews, none about noise); C=0; D=1",1,majority
+IN1,listing_18276837,A=0; C=1; D=1,1,majority
+IN1,listing_18541087,A=0 (?); C=0; D=1,0,majority
 IN1,listing_20611703,"A=1 (historic POIs; mixed, more reviews say quiet at night than noisy); C=0; D=1",1,majority
 IN1,listing_21473289,A=1; C=0; D=1,1,majority
-IN1,listing_24665179,"A=1 (historic POIs; construction noise in some reviews, more say quiet); C=0; D=1",1,majority
+IN1,listing_24665179,"A=1 (historic POIs; construction noise in some reviews, more say quiet); C=0; D=0",0,majority
 IN1,listing_2923070,"A=0 (historic POIs, but noise complaints (street, boiler, toilet) outnumber quiet reviews); C=0; D=1",0,majority
-IN1,listing_33833886,"A=0 (historic POIs, but noise complaints (bars, construction, earplugs) outnumber quiet reviews); C=1",0,"no (tie, kept 0)"
-IN1,listing_35741684,A=1; C=0,0,"no (tie, kept 0)"
-IN1,listing_48861417,A=0; C=1,0,"no (tie, kept 0)"
-IN1,listing_6465708,"A=0 (memorial at 201 m, but most reviews complain about construction noise); C=1",0,"no (tie, kept 0)"
+IN1,listing_33833886,"A=0 (historic POIs, but noise complaints (bars, construction, earplugs) outnumber quiet reviews); C=1; D=1",1,majority
+IN1,listing_35383710,A=0 (?); C=0; D=1,0,majority
+IN1,listing_35384210,A=0 (?); C=0; D=1,0,majority
+IN1,listing_35741684,A=1; C=0; D=1,1,majority
+IN1,listing_48861417,A=0; C=1; D=1,1,majority
+IN1,listing_6465708,"A=0 (memorial at 201 m, but most reviews complain about construction noise); C=1; D=1",1,majority
 IN1,listing_665609514392844209,"A=0 (historic POIs, but reviews say very noisy street); C=0; D=1",0,majority
-IN1,listing_7292731,A=0; C=1,0,"no (tie, kept 0)"
+IN1,listing_691944865227113885,A=0 (?); C=0; D=1,0,majority
+IN1,listing_7292731,A=0; C=1; D=1,1,majority
 IN1,listing_903453387492128603,A=0; C=0; D=1,0,majority
-IN1,listing_967285579830014678,A=1; C=0,0,"no (tie, kept 0)"
-IN1,listing_995616347624784598,"A=1 (mixed: some reviews hear neighbours in the building, more say quiet); C=0",0,"no (tie, kept 0)"
-IN2,listing_1139188784307253060,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN2,listing_1168756793900094585,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_1231630165010218483,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_1234795817519562441,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_1236969457095746936,"A=0 (beach POIs, but no review mentions families or children); C=1",0,"no (tie, kept 0)"
-IN2,listing_1243509538559076353,"A=0 (beach POIs, but no review mentions families or children); C=1",0,"no (tie, kept 0)"
-IN2,listing_1244157566257314404,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN2,listing_1244172354859833475,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN2,listing_1244181451875120357,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN2,listing_1377549448150964129,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_1386057714921174903,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN2,listing_14180627,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_1434805725611834091,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_1607825202632549600,"A=0 (? only the description says ideal for families, no review mentions families or children); C=1",0,"no (tie, kept 0)"
-IN2,listing_1616870520191783167,"A=0 (beach POIs, but no review mentions families or children); C=1; D=1",1,majority
-IN2,listing_24851160,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_28103664,A=0; C=1,0,"no (tie, kept 0)"
-IN2,listing_49421143,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN2,listing_864310818013001806,A=0 (?); C=1,0,"no (tie, kept 0)"
+IN1,listing_933097576252516277,A=0 (?); C=0; D=1,0,majority
+IN1,listing_967285579830014678,A=1; C=0; D=1,1,majority
+IN1,listing_995616347624784598,"A=1 (mixed: some reviews hear neighbours in the building, more say quiet); C=0; D=1",1,majority
+IN2,listing_1139188784307253060,A=0 (?); C=1; D=0,0,majority
+IN2,listing_1168756793900094585,A=0; C=1; D=0,0,majority
+IN2,listing_1231630165010218483,A=0; C=1; D=0,0,majority
+IN2,listing_1234795817519562441,A=0; C=1; D=1,1,majority
+IN2,listing_1236969457095746936,"A=0 (beach POIs, but no review mentions families or children); C=1; D=0",0,majority
+IN2,listing_1243509538559076353,"A=0 (beach POIs, but no review mentions families or children); C=1; D=0",0,majority
+IN2,listing_1244157566257314404,A=0 (?); C=1; D=0,0,majority
+IN2,listing_1244172354859833475,A=0 (?); C=1; D=1,1,majority
+IN2,listing_1244181451875120357,A=0 (?); C=1; D=0,0,majority
+IN2,listing_1377549448150964129,A=0; C=1; D=0,0,majority
+IN2,listing_1386057714921174903,A=0 (?); C=1; D=0,0,majority
+IN2,listing_14180627,A=0; C=1; D=0,0,majority
+IN2,listing_1434805725611834091,A=0; C=1; D=0,0,majority
+IN2,listing_1463782795904879104,A=1; C=1; D=0,1,majority
+IN2,listing_1607825202632549600,"A=0 (? only the description says ideal for families, no review mentions families or children); C=1; D=1",1,majority
+IN2,listing_1616870520191783167,"A=0 (beach POIs, but no review mentions families or children); C=1; D=0",0,majority
+IN2,listing_2076439,A=1 (beach at 94 m; sleeps 4; reviews mention a son and a family with children); C=1; D=0,1,majority
+IN2,listing_24851160,A=0; C=1; D=0,0,majority
+IN2,listing_28103664,A=0; C=1; D=1,1,majority
+IN2,listing_36091332,A=1; C=1; D=0,1,majority
+IN2,listing_49421143,A=0 (?); C=1; D=0,0,majority
+IN2,listing_562054357070921728,A=1 (review from guests with a baby); C=1; D=0,1,majority
+IN2,listing_648021595434142320,A=1; C=1; D=0,1,majority
+IN2,listing_864310818013001806,A=0 (?); C=1; D=0,0,majority
 IN2,listing_867502016150767048,"A=1 (beach at 122 m; sleeps 4; one review good for a family of 4, another unhappy family); C=1; D=0",1,majority
 IN2,listing_893627760316169686,A=0 (no beach POI within 500 m); C=1; D=1,1,majority
-IN2,listing_912832666807789263,A=0; C=1,0,"no (tie, kept 0)"
-IN3,listing_1492261865999347390,A=0 (?); C=1,0,"no (tie, kept 0)"
+IN2,listing_912832666807789263,A=0; C=1; D=0,0,majority
+IN2,listing_941327805470592433,A=1 (beach POIs at 429 and 458 m; sleeps 4; a review from a family with 2 children); C=1; D=0,1,majority
+IN3,listing_1186759054252936257,A=1; C=1; D=0,1,majority
+IN3,listing_1186783071369254379,A=1; C=1; D=0,1,majority
+IN3,listing_1492261865999347390,A=0 (?); C=1; D=0,0,majority
+IN3,listing_1526372211676290591,A=1 (one review: host very responsive); C=1; D=0,1,majority
 IN3,listing_1596570273447441346,A=1 (reviews: host responds quickly; small communication problem on arrival); C=1; D=0,1,majority
-IN3,listing_1660235141642496586,"A=0 (?, no reviews about check-in or the host); C=0; D=1",0,majority
-IN3,listing_1660239423141149871,"A=0 (?, no reviews); C=0; D=1",0,majority
-IN3,listing_1660244658484161794,A=1 (one review: clear and quick reaction from the host); C=0; D=1,1,majority
-IN3,listing_51880168,A=0; C=1,0,"no (tie, kept 0)"
-IN3,listing_619182146097564990,A=0; C=1,0,"no (tie, kept 0)"
-IN3,listing_942143187227835460,A=0; C=1,0,"no (tie, kept 0)"
-IN3,listing_942517670470142086,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN4,listing_1120845817982066219,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_1162441905335265719,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_1202297765656531954,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_1252962120562709848,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_1284591924967786913,A=1; C=0,0,"no (tie, kept 0)"
+IN3,listing_1607322935778706565,A=1; C=1; D=0,1,majority
+IN3,listing_1636914229266370371,"A=1 (reviews: responsive hosts; one lock problem, got in with the team's help); C=1; D=0",1,majority
+IN3,listing_1660244658484161794,A=1 (one review: clear and quick reaction from the host); C=0; D=0,0,majority
+IN3,listing_51880168,A=0; C=1; D=1,1,majority
+IN3,listing_54302468,A=1; C=1; D=0,1,majority
+IN3,listing_619182146097564990,A=0; C=1; D=0,0,majority
+IN3,listing_7912941,A=1 (host answered messages right away); C=1; D=0,1,majority
+IN3,listing_942143187227835460,A=0; C=1; D=0,0,majority
+IN3,listing_942517670470142086,A=0 (?); C=1; D=1,1,majority
+IN4,listing_1120845817982066219,A=1; C=0; D=1,1,majority
+IN4,listing_1162441905335265719,A=1; C=0; D=1,1,majority
+IN4,listing_1202297765656531954,A=1; C=0; D=1,1,majority
+IN4,listing_1252962120562709848,A=1; C=0; D=1,1,majority
+IN4,listing_1284591924967786913,A=1; C=0; D=1,1,majority
 IN4,listing_1297893535095957416,A=1 (third floor with elevator; no review about it broken); C=0; D=1,1,majority
-IN4,listing_1333400437701320612,A=1; C=0,0,"no (tie, kept 0)"
+IN4,listing_1333400437701320612,A=1; C=0; D=1,1,majority
 IN4,listing_1546514409330053671,"A=1 (elevator in the amenities; one review, no complaint); C=0; D=0",0,majority
-IN4,listing_1599191351622125038,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_1615548256158095753,"A=1 (building with elevator in the description; one review, no complaint); C=0",0,"no (tie, kept 0)"
-IN4,listing_1644298960394630292,A=1; C=0,0,"no (tie, kept 0)"
+IN4,listing_1599191351622125038,A=1; C=0; D=1,1,majority
+IN4,listing_1615548256158095753,"A=1 (building with elevator in the description; one review, no complaint); C=0; D=1",1,majority
+IN4,listing_1644298960394630292,A=1; C=0; D=1,1,majority
+IN4,listing_20671222,A=0; C=0; D=1,0,majority
 IN4,listing_20687165,"A=0 (elevator in the description, but the most recent reviews about it (2025) say it was out of order); C=0; D=1",0,majority
-IN4,listing_21344674,A=0 (?); C=1,0,"no (tie, kept 0)"
-IN4,listing_27588114,A=1 (elevator in the amenities; reviews confirm it); C=0,0,"no (tie, kept 0)"
-IN4,listing_36214165,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_36409842,A=1; C=0,0,"no (tie, kept 0)"
-IN4,listing_45476423,A=1; C=0,0,"no (tie, kept 0)"
+IN4,listing_21344674,A=0 (?); C=1; D=1,1,majority
+IN4,listing_27588114,A=1 (elevator in the amenities; reviews confirm it); C=0; D=1,1,majority
+IN4,listing_36214165,A=1; C=0; D=1,1,majority
+IN4,listing_36409842,A=1; C=0; D=1,1,majority
+IN4,listing_42559670,A=0 (no elevator in the building; the reviews mean the public elevator nearby); C=0; D=1,0,majority
+IN4,listing_45476423,A=1; C=0; D=1,1,majority
+IN4,listing_5717301,A=0 (the two most recent reviews (June 2026) say the elevator was not working); C=0; D=1,0,majority
 IN4,listing_620185510752742671,A=1 (elevator in the description; a review says the lift works); C=0; D=1,1,majority
-IN4,listing_670041120679473513,A=1 (first floor with elevator; reviews confirm it); C=0,0,"no (tie, kept 0)"
-IN4,listing_867991471092597520,A=1; C=0,0,"no (tie, kept 0)"
+IN4,listing_670041120679473513,A=1 (first floor with elevator; reviews confirm it); C=0; D=1,1,majority
+IN4,listing_867991471092597520,A=1; C=0; D=1,1,majority

@@ -92,18 +92,18 @@ IN3 and IN4 name no place and no concept, so every variant is the same as the sy
 
 | System | manual (M2) | none | muni | filter | boost |
 |---|---:|---:|---:|---:|---:|
-| setup 2 | 0.419 | 0.339 | 0.347 | **0.425** | 0.369 |
-| dense | 0.250 | 0.169 | 0.170 | 0.248 | 0.167 |
-| hybrid | 0.443 | 0.332 | 0.345 | 0.438 | 0.356 |
-| final | **0.572** | 0.451 | 0.452 | 0.556 | 0.453 |
+| setup 2 | 0.407 | 0.327 | 0.335 | **0.411** | 0.357 |
+| dense | 0.306 | 0.219 | 0.219 | 0.298 | 0.209 |
+| hybrid | 0.477 | 0.364 | 0.377 | 0.470 | 0.384 |
+| final | **0.628** | 0.504 | 0.504 | 0.608 | 0.492 |
 
-- Without any POI filter, IN2 collapses (final: AP 0.197 against 0.655).
-- The automatic filter recovers almost all of the manual one (final 0.556 against 0.572; setup 2 0.425 against
-  0.419). IN1: 0.617 against 0.623. IN2: 0.600 against 0.655, because 12 of the 92 relevant listings of IN2 are in
+- Without any POI filter, IN2 collapses (final: AP 0.198 against 0.672).
+- The automatic filter recovers almost all of the manual one (final 0.608 against 0.628; setup 2 0.411 against
+  0.407). IN1: 0.660 against 0.667. IN2: 0.600 against 0.672, because 14 of the 95 relevant listings of IN2 are in
   Mafra, Torres Vedras, Lourinhã and Sintra, outside the three municipalities of the fallback.
 - The boost is the worst variant on the INs: it keeps listings far from the POI in the top 1000, and in IN1, where
   94% of the listings of Porto are near a historic POI, ordering by distance pushes down relevant listings
-  (final IN1: 0.337). Some of those listings are unjudged (judged@50 0.66 in IN1), which counts them as not relevant.
+  (final IN1: 0.331). Some of those listings are unjudged (judged@50 0.66 in IN1), which counts them as not relevant.
 
 ## Test queries (T01–T11)
 
@@ -121,11 +121,11 @@ municipality is restricted only together with that concept. With this rule:
 | Query set | Final system | With P3 | Change |
 |---|---:|---:|---:|
 | P3 queries, L01–L05 (MAP) | 0.341 | 0.637 | +0.296 |
-| INs with the manual filters removed (MAP) | 0.451 | 0.556 | +0.105 |
-| INs, manual filters of the M2 (MAP) | 0.572 | — | — |
+| INs with the manual filters removed (MAP) | 0.504 | 0.608 | +0.104 |
+| INs, manual filters of the M2 (MAP) | 0.628 | — | — |
 | Test queries (MAP) | 0.630 | 0.630 | +0.001 (T08 only) |
 
-The final system no longer needs a POI filter written for each need, at a cost of 0.016 MAP on the INs against
+The final system no longer needs a POI filter written for each need, at a cost of 0.020 MAP on the INs against
 the filters written by hand. P3 adds no measurable time: the parser takes 0.02 ms, and the median time per query of
 the final system with the filter is 1.13 s against 1.25 s without it on the P3 queries (fewer candidates to fuse).
 

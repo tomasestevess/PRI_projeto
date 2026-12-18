@@ -32,37 +32,37 @@ and `evaluation/m3_p2_hybrid/` (`scripts/evaluation/evaluate.py`, wins, ties and
 
 ## Results
 
-On the current qrels (`evaluation/qrels.txt`: the M2, P2 and M3 pools, 483 relevant listings). The 34 listings that the
+On the current qrels (`evaluation/qrels.txt`: the M2, P2 and M3 pools, 498 relevant listings). The 34 listings that the
 variants brought into their top 50 were judged in the M3 pool, so every top 50 is judged (judged@50 = 1.0) and the
-MAP of setup 2 is 0.412 instead of the 0.428 of the M2 qrels.
+MAP of setup 2 is 0.407 instead of the 0.428 of the M2 qrels.
 
 On setup 2:
 
 | Synonyms | Wiki | MAP | P@10 | P@50 | IN1 AP | IN2 AP | IN3 AP | IN4 AP | new in top 50 |
 |---|---|---|---|---|---|---|---|---|---|
-| off | pt (setup 2) | 0.412 | 0.525 | 0.615 | 0.531 | 0.432 | 0.388 | 0.297 | 0 |
-| off | en | 0.399 | 0.525 | 0.605 | 0.533 | 0.377 | 0.388 | 0.297 | 6.0 |
-| off | both | 0.413 | 0.550 | 0.620 | 0.533 | 0.435 | 0.388 | 0.297 | 1.8 |
-| on | pt | 0.401 | 0.575 | 0.605 | 0.531 | 0.433 | 0.387 | 0.254 | 8.2 |
-| on | en | 0.390 | 0.550 | 0.605 | 0.537 | 0.381 | 0.387 | 0.256 | 11.5 |
-| on | both | 0.404 | 0.575 | 0.615 | 0.538 | 0.433 | 0.387 | 0.256 | 8.0 |
+| off | pt (setup 2) | 0.407 | 0.525 | 0.615 | 0.519 | 0.427 | 0.386 | 0.294 | 0 |
+| off | en | 0.396 | 0.525 | 0.605 | 0.523 | 0.379 | 0.386 | 0.294 | 6.0 |
+| off | both | 0.408 | 0.550 | 0.620 | 0.523 | 0.430 | 0.386 | 0.294 | 1.8 |
+| on | pt | 0.402 | 0.600 | 0.615 | 0.545 | 0.427 | 0.385 | 0.252 | 8.2 |
+| on | en | 0.394 | 0.575 | 0.615 | 0.555 | 0.383 | 0.385 | 0.254 | 11.5 |
+| on | both | 0.405 | 0.600 | 0.625 | 0.554 | 0.428 | 0.385 | 0.254 | 8.0 |
 
 On the hybrid setup (each variant fused with dense):
 
 | Synonyms | Wiki | MAP | P@10 | P@50 | IN1 AP | IN2 AP | IN3 AP | IN4 AP |
 |---|---|---|---|---|---|---|---|---|
-| off | pt (hybrid) | 0.469 | 0.725 | 0.655 | 0.488 | 0.523 | 0.471 | 0.393 |
-| off | en | 0.435 | 0.700 | 0.640 | 0.465 | 0.416 | 0.471 | 0.388 |
-| off | both | 0.464 | 0.700 | 0.660 | 0.466 | 0.532 | 0.471 | 0.388 |
-| on | pt | 0.458 | 0.725 | 0.680 | 0.480 | 0.525 | 0.471 | 0.356 |
-| on | both | 0.458 | 0.725 | 0.670 | 0.479 | 0.524 | 0.471 | 0.357 |
+| off | pt (hybrid) | 0.477 | 0.725 | 0.670 | 0.501 | 0.524 | 0.488 | 0.396 |
+| off | en | 0.448 | 0.700 | 0.665 | 0.482 | 0.431 | 0.487 | 0.391 |
+| off | both | 0.474 | 0.700 | 0.675 | 0.484 | 0.532 | 0.487 | 0.391 |
+| on | pt | 0.471 | 0.725 | 0.700 | 0.513 | 0.526 | 0.487 | 0.359 |
+| on | both | 0.471 | 0.725 | 0.690 | 0.513 | 0.524 | 0.487 | 0.359 |
 
 ## Discussion
 
 - **Neither addition is kept.** The rule of the final system asks for a MAP gain above 0.01. The English Wikipedia next
-  to the Portuguese one adds 0.001 on setup 2 and loses 0.005 on the hybrid setup; the synonyms lose 0.011 on setup 2
-  and on the hybrid setup.
-- **Wikipedia in English alone hurts IN2** (AP 0.432 → 0.377). The English text repeats the words of the query that
+  to the Portuguese one adds 0.001 on setup 2 and loses 0.003 on the hybrid setup; the synonyms lose 0.005 on setup 2
+  and 0.006 on the hybrid setup.
+- **Wikipedia in English alone hurts IN2** (AP 0.427 → 0.379). The English text repeats the words of the query that
   say nothing about the need: "lisbon" is in the text of 196,057 POI documents in `wikipedia_text_en` against 8,484 in
   `wikipedia_text` (the Portuguese text says "Lisboa"), and "family" in 54,539 against 306. So the POI part of the score
   rewards any listing near any Lisbon POI with an article, not the ones near a beach. With **both** fields, eDisMax
@@ -70,7 +70,7 @@ On the hybrid setup (each variant fused with dense):
 - **IN1 already worked in Portuguese**: the Portuguese stemmer reduces "monuments" and "historic" to the same stems as
   "monumentos" and "histórico" (90,554 and 67,848 POI documents match), so the translation adds little there.
 - **IN3 does not change**: it depends on the reviews, which were already in English.
-- **The synonyms help the top of IN1 and IN4 and hurt IN4 overall.** On setup 2 they raise P@50 of IN1 from 0.70 to 0.74
-  and P@10 of IN4 from 0.4 to 0.7, but lower the AP of IN4 by 0.043: "elevator"/"lift"
+- **The synonyms help the top of IN1 and IN4 and hurt IN4 overall.** On setup 2 they raise P@50 of IN1 from 0.70 to 0.78
+  and P@10 of IN4 from 0.4 to 0.7, but lower the AP of IN4 by 0.042: "elevator"/"lift"
   also match reviews and descriptions that say "no lift" or "no elevator", and "working" matches "hard-working hosts".
   The synonyms widen the negation problem that P1 addresses, so the gain at the top does not make up for it.

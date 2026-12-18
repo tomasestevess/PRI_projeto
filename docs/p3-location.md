@@ -145,7 +145,7 @@ finds nothing to extract.
   condition (metro), and there v1 and v0 tie (AP 0.453 against 0.446).
 - On the first pass v1 had 7 listings in the top 10 of the test queries that nobody had judged, and its P@10 was 0.873.
   The same rater judged them (6 relevant, 1 not), which gives 0.927. They are in `evaluation/test/pool_p3.csv` and
-  `evaluation/test/judgements_T.csv`, and the test qrels have 7 more lines.
+  `evaluation/test/judgements_B.csv`, and the test qrels have 7 more lines.
 
 ### Sensitivity to the radius
 

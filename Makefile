@@ -302,7 +302,7 @@ judge:
 # SET=in merges the M2 and M3 pools into one qrels; SET=p3 also merges evaluation/p3/pool_systems.csv, if it exists
 qrels:
 ifneq ($(filter $(SET),test p3),)
-	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) $(wildcard $(EVAL)/pool_systems.csv) --dir $(EVAL)
+	$(PYTHON) scripts/evaluation/merge_judgements.py --pool $(POOL) $(wildcard $(EVAL)/pool_systems.csv $(EVAL)/pool_p3.csv) --dir $(EVAL)
 else
 	$(PYTHON) scripts/evaluation/merge_judgements.py --pool evaluation/pool.csv $(POOL)
 endif
